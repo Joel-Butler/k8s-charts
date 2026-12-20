@@ -1,0 +1,142 @@
+{{- if .Values.ui.enabled }}
+{{- $component := dict "root" . "component" "ui" }}
+{{- $name := printf "%s-ui" .Release.Name }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-booking.labels" $component | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-booking.labels" $component | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "studio-booking.selector" $component | nindent 4 }}
+  ports:
+    - name: https
+      port: 4173
+      targetPort: https
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-booking.labels" $component | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "studio-booking.selector" $component | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "studio-booking.selector" $component | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ include "studio-booking.dnsName" (dict "field" "imagePullSecrets[].name" "value" .name) | quote }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ui
+          image: {{ include "studio-booking.image" .Values.ui.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: https
+              containerPort: 4173
+          env:
+            {{- include "studio-booking.hostEnv" . | nindent 12 }}
+            - name: STUDIO_PREVIEW_CONTAINER
+              value: "1"
+            {{- include "studio-booking.accessEnv" .Values.ui.access | nindent 12 }}
+            - name: STUDIO_API_HOST
+              value: {{ include "studio-booking.dnsName" (dict "field" "api.tls.host" "value" .Values.api.tls.host) | quote }}
+            - name: STUDIO_API_TLS_CA_FILE
+              value: /run/studio-api-ca/ca.crt
+            - name: STUDIO_UI_TLS_HOST
+              value: {{ include "studio-booking.dnsName" (dict "field" "ui.tls.host" "value" .Values.ui.tls.host) | quote }}
+            - name: STUDIO_UI_TLS_CERT_FILE
+              value: /run/studio-ui-tls/tls.crt
+            - name: STUDIO_UI_TLS_KEY_FILE
+              value: /run/studio-ui-tls/tls.key
+            - name: STUDIO_UI_TLS_CA_FILE
+              value: /run/studio-ui-ca/ca.crt
+          resources:
+            {{- include "studio-booking.resources" .Values.ui.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # Verify the UI's own listener and certificate without treating API
+          # downtime as a reason to restart the UI. The API has its own probes.
+          startupProbe:
+            exec:
+              command: [node, /app/demo/probe.mjs]
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command: [node, /app/demo/probe.mjs]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: [node, /app/demo/probe.mjs]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: ui-tls
+              mountPath: /run/studio-ui-tls
+              readOnly: true
+            - name: ui-ca
+              mountPath: /run/studio-ui-ca
+              readOnly: true
+            - name: api-ca
+              mountPath: /run/studio-api-ca
+              readOnly: true
+      volumes:
+        - name: ui-tls
+          secret:
+            secretName: {{ include "studio-booking.dnsName" (dict "field" "ui.tls.secretName" "value" .Values.ui.tls.secretName) | quote }}
+            defaultMode: 288 # 0440, Pod fsGroup grants the runtime group read access.
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: ui-ca
+          configMap:
+            name: {{ include "studio-booking.dnsName" (dict "field" "ui.tls.caConfigMapName" "value" .Values.ui.tls.caConfigMapName) | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: api-ca
+          configMap:
+            name: {{ include "studio-booking.dnsName" (dict "field" "api.tls.caConfigMapName" "value" .Values.api.tls.caConfigMapName) | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+{{- end }}

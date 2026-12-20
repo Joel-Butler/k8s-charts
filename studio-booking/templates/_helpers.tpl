@@ -1,0 +1,96 @@
+{{- define "studio-booking.selector" -}}
+app.kubernetes.io/name: studio-booking
+app.kubernetes.io/instance: {{ .root.Release.Name | quote }}
+app.kubernetes.io/component: {{ .component | quote }}
+{{- end -}}
+
+{{- define "studio-booking.labels" -}}
+{{ include "studio-booking.selector" . }}
+app.kubernetes.io/managed-by: {{ .root.Release.Service | quote }}
+helm.sh/chart: {{ printf "%s-%s" .root.Chart.Name .root.Chart.Version | quote }}
+{{- end -}}
+
+{{- define "studio-booking.image" -}}
+{{- $repository := required "set the image repository" .repository -}}
+{{- $tag := required "set the reviewed image tag" .tag -}}
+{{- $digest := required "set the immutable image digest" .digest -}}
+{{- if not (regexMatch `^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+$` $repository) -}}
+  {{- fail "image repository must include its registry or namespace, without a tag or digest" -}}
+{{- end -}}
+{{- if or (not (regexMatch `^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$` $tag)) (has (lower $tag) (list "latest" "main" "master")) -}}
+  {{- fail "image tag must be an explicitly reviewed version, not a floating tag" -}}
+{{- end -}}
+{{- if not (regexMatch `^sha256:[0-9a-f]{64}$` $digest) -}}
+  {{- fail "image digest must be a complete sha256 digest" -}}
+{{- end -}}
+{{- printf "%s:%s@%s" $repository $tag $digest -}}
+{{- end -}}
+
+{{- define "studio-booking.dnsName" -}}
+{{- $name := required (printf "set %s" .field) .value -}}
+{{- if or (gt (len $name) 253) (not (regexMatch `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$` $name)) -}}
+  {{- fail (printf "%s requires a lowercase DNS name" .field) -}}
+{{- end -}}
+{{- $name -}}
+{{- end -}}
+
+{{- define "studio-booking.tenantHostname" -}}
+{{- $name := include "studio-booking.dnsName" . -}}
+{{- if not (regexMatch `\.[a-z][a-z0-9-]*$` $name) -}}
+  {{- fail (printf "%s requires a fully qualified hostname" .field) -}}
+{{- end -}}
+{{- $name -}}
+{{- end -}}
+
+{{- define "studio-booking.hostEnv" -}}
+{{- $fern := include "studio-booking.tenantHostname" (dict "field" "hosts.fern" "value" .Values.hosts.fern) -}}
+{{- $pebble := include "studio-booking.tenantHostname" (dict "field" "hosts.pebble" "value" .Values.hosts.pebble) -}}
+{{- $alias := .Values.hosts.fernAlias -}}
+{{- if $alias -}}
+  {{- $alias = include "studio-booking.tenantHostname" (dict "field" "hosts.fernAlias" "value" $alias) -}}
+{{- end -}}
+{{- if or (eq $fern $pebble) (eq $alias $fern) (eq $alias $pebble) -}}
+  {{- fail "the configured studio hostnames must be distinct" -}}
+{{- end -}}
+- name: STUDIO_FERN_HOST
+  value: {{ $fern | quote }}
+- name: STUDIO_PEBBLE_HOST
+  value: {{ $pebble | quote }}
+{{- if $alias }}
+- name: STUDIO_FERN_ALIAS_HOST
+  value: {{ $alias | quote }}
+{{- end }}
+- name: STUDIO_LOCAL_DEV
+  value: "false"
+- name: STUDIO_ALLOW_INSECURE_LOCAL_HTTP
+  value: "false"
+{{- end -}}
+
+{{- define "studio-booking.resources" -}}
+requests:
+  cpu: {{ required "set the CPU request" .requests.cpu | quote }}
+  memory: {{ required "set the memory request" .requests.memory | quote }}
+limits:
+  cpu: {{ required "set the CPU limit" .limits.cpu | quote }}
+  memory: {{ required "set the memory limit" .limits.memory | quote }}
+{{- end -}}
+
+{{- define "studio-booking.accessEnv" -}}
+{{- $issuer := required "set ui.access.issuer" .issuer -}}
+{{- $fern := required "set ui.access.fernAudience" .fernAudience -}}
+{{- $pebble := required "set ui.access.pebbleAudience" .pebbleAudience -}}
+{{- if not (regexMatch `^https://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$` $issuer) -}}
+  {{- fail "ui.access.issuer requires the HTTPS Cloudflare Access team origin" -}}
+{{- end -}}
+{{- if or (not (regexMatch `^[a-f0-9]{64}$` $fern)) (not (regexMatch `^[a-f0-9]{64}$` $pebble)) (eq $fern $pebble) -}}
+  {{- fail "ui.access requires distinct, 64-character lowercase hex application audiences" -}}
+{{- end -}}
+- name: STUDIO_REQUIRE_CLOUDFLARE_ACCESS
+  value: "true"
+- name: STUDIO_ACCESS_ISSUER
+  value: {{ $issuer | quote }}
+- name: STUDIO_ACCESS_FERN_AUDIENCE
+  value: {{ $fern | quote }}
+- name: STUDIO_ACCESS_PEBBLE_AUDIENCE
+  value: {{ $pebble | quote }}
+{{- end -}}

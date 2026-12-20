@@ -270,6 +270,17 @@ entries:
     urls:
     - redis-0.8.1.tgz
     version: 0.8.1
+  studio-booking:
+  - apiVersion: v2
+    created: "2026-12-20T16:44:45.471854+10:00"
+    description: Separate HTTPS UI and API workloads for the synthetic Studio Booking
+      preview
+    digest: 30857eb54ac53db94dd8ed0b44bc5024846089dc05f7118860fae1c46c6988d1
+    name: studio-booking
+    type: application
+    urls:
+    - studio-booking-0.1.0.tgz
+    version: 0.1.0
   wikijs:
   - apiVersion: v2
     appVersion: 2.5.304
@@ -361,4 +372,4 @@ entries:
     urls:
     - wikijs-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-18T19:30:57.661086+10:00"
+generated: "2026-12-20T16:44:45.471373+10:00"

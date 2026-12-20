@@ -1,0 +1,31 @@
+# Synthetic example to exercise Helm rendering. These registry pins and
+# hostnames are illustrative unavailable artifacts, never rollout inputs.
+hosts:
+  fern: fern.example.invalid
+  pebble: pebble.example.invalid
+api:
+  image:
+    repository: registry.example.invalid/studio-booking-api
+    tag: render-check
+    digest: sha256:1111111111111111111111111111111111111111111111111111111111111111
+  tls:
+    host: studio-booking-api.studio-booking-preview.svc.cluster.local
+    secretName: api-tls-render-check
+    caConfigMapName: api-ca-render-check
+  database:
+    host: studio-preview-db-rw.studio-booking-preview.svc.cluster.local
+    credentialsSecretName: db-runtime-render-check
+    caSecretName: db-ca-render-check
+ui:
+  image:
+    repository: registry.example.invalid/studio-booking-ui
+    tag: render-check
+    digest: sha256:2222222222222222222222222222222222222222222222222222222222222222
+  tls:
+    host: studio-booking-ui.studio-booking-preview.svc.cluster.local
+    secretName: ui-tls-render-check
+    caConfigMapName: ui-ca-render-check
+  access:
+    issuer: https://render-check.cloudflareaccess.com
+    fernAudience: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    pebbleAudience: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
