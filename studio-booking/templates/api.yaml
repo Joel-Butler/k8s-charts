@@ -1,0 +1,166 @@
+{{- if .Values.api.enabled }}
+{{- $component := dict "root" . "component" "api" }}
+{{- $name := printf "%s-api" .Release.Name }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-booking.labels" $component | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-booking.labels" $component | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "studio-booking.selector" $component | nindent 4 }}
+  ports:
+    - name: https
+      port: 8080
+      targetPort: https
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-booking.labels" $component | nindent 4 }}
+  {{- if .Values.suspend }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-110"
+  {{- end }}
+spec:
+  replicas: {{ ternary 0 1 .Values.suspend }}
+  # Scope signing keys and fictional sessions are process-local.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "studio-booking.selector" $component | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "studio-booking.selector" $component | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ include "studio-booking.dnsName" (dict "field" "imagePullSecrets[].name" "value" .name) | quote }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: {{ include "studio-booking.image" .Values.api.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: https
+              containerPort: 8080
+          env:
+            {{- include "studio-booking.hostEnv" . | nindent 12 }}
+            - name: STUDIO_PROTOTYPE_MODE
+              value: "true"
+            - name: STUDIO_API_BIND
+              value: 0.0.0.0:8080
+            - name: STUDIO_API_HOST
+              value: {{ include "studio-booking.dnsName" (dict "field" "api.tls.host" "value" .Values.api.tls.host) | quote }}
+            - name: STUDIO_API_TLS_CERT_FILE
+              value: /run/studio-api-tls/tls.crt
+            - name: STUDIO_API_TLS_KEY_FILE
+              value: /run/studio-api-tls/tls.key
+            - name: STUDIO_API_TLS_CA_FILE
+              value: /run/studio-api-ca/ca.crt
+            - name: STUDIO_DB_HOST
+              value: {{ include "studio-booking.dnsName" (dict "field" "api.database.host" "value" .Values.api.database.host) | quote }}
+            - name: STUDIO_DB_NAME
+              {{- if ne .Values.api.database.name "studio_preview" }}
+              {{- fail "the synthetic preview database must be named studio_preview" }}
+              {{- end }}
+              value: {{ .Values.api.database.name | quote }}
+            - name: STUDIO_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "studio-booking.dnsName" (dict "field" "api.database.credentialsSecretName" "value" .Values.api.database.credentialsSecretName) | quote }}
+                  key: username
+            - name: STUDIO_DB_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "studio-booking.dnsName" (dict "field" "api.database.credentialsSecretName" "value" .Values.api.database.credentialsSecretName) | quote }}
+                  key: password
+            - name: STUDIO_DB_CA_FILE
+              value: /run/studio-db-ca/ca.crt
+          resources:
+            {{- include "studio-booking.resources" .Values.api.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # The probe runs inside this Pod over certificate-verified HTTPS.
+          # Liveness is process-only; readiness checks the actual DB runtime role.
+          startupProbe:
+            exec:
+              command: [/usr/local/bin/studio-booking-api, probe, live]
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command: [/usr/local/bin/studio-booking-api, probe, live]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: [/usr/local/bin/studio-booking-api, probe, ready]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: api-tls
+              mountPath: /run/studio-api-tls
+              readOnly: true
+            - name: api-ca
+              mountPath: /run/studio-api-ca
+              readOnly: true
+            - name: db-ca
+              mountPath: /run/studio-db-ca
+              readOnly: true
+      volumes:
+        - name: api-tls
+          secret:
+            secretName: {{ include "studio-booking.dnsName" (dict "field" "api.tls.secretName" "value" .Values.api.tls.secretName) | quote }}
+            defaultMode: 288 # 0440, Pod fsGroup grants the runtime group read access.
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: api-ca
+          configMap:
+            name: {{ include "studio-booking.dnsName" (dict "field" "api.tls.caConfigMapName" "value" .Values.api.tls.caConfigMapName) | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: db-ca
+          secret:
+            secretName: {{ include "studio-booking.dnsName" (dict "field" "api.database.caSecretName" "value" .Values.api.database.caSecretName) | quote }}
+            defaultMode: 288
+            items:
+              - key: ca.crt
+                path: ca.crt
+{{- end }}

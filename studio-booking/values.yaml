@@ -1,0 +1,58 @@
+# Supply environment-specific values from the deployment repository. Empty
+# required inputs intentionally prevent rendering a release.
+hosts:
+  fern: ""
+  pebble: ""
+  fernAlias: ""
+
+# Names of existing registry pull Secrets, if required.
+imagePullSecrets: []
+
+# Git-managed quiescence during preview recovery or maintenance.
+suspend: false
+
+api:
+  enabled: true
+  image:
+    repository: ""
+    tag: ""
+    digest: ""
+  tls:
+    host: ""
+    secretName: ""
+    caConfigMapName: ""
+  database:
+    host: ""
+    name: studio_preview
+    credentialsSecretName: ""
+    caSecretName: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+ui:
+  enabled: true
+  image:
+    repository: ""
+    tag: ""
+    digest: ""
+  tls:
+    host: ""
+    secretName: ""
+    caConfigMapName: ""
+  access:
+    # Cloudflare Access assertion issuer and application audience identifiers.
+    issuer: ""
+    fernAudience: ""
+    pebbleAudience: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi

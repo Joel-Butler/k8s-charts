@@ -1,0 +1,3 @@
+{{- if not (kindIs "bool" .Values.suspend) -}}
+  {{- fail "suspend must be a boolean" -}}
+{{- end -}}

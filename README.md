@@ -8,6 +8,57 @@ To add this repo:
 ```
 helm repo add jbk8s https://joel-butler.github.io/k8s-charts/
 ```
+## Offline chart render tests
+
+Use the shared render-contract runner when adding a chart or changing chart
+behaviour. Existing deployed connectivity hooks (run with `helm test`) and
+source/archive/index release checks remain part of their respective workflows.
+
+Each chart's offline suite lives outside its package:
+
+- `tests/<chart>/values.yaml` contains synthetic render-only configuration.
+- `tests/<chart>/test_render.py` declares the Helm release name and namespace
+  and defines `check(render)` with chart-specific assertions.
+
+The runner executes the same contract against the source directory and its
+versioned archive in `docs/`, then compares their rendered documents. Use
+`render.manifests(*overrides)` for parsed YAML, and
+`render.reject(*overrides, expected="diagnostic")` to check invalid input.
+Overrides use Helm's `--set` syntax; pass `fixture=False` to render its defaults.
+
+For example, a contract can assert that its Service uses ClusterIP:
+
+```python
+RELEASE_NAME = "my-chart"
+NAMESPACE = "render-test"
+
+
+def check(render):
+    resources = render.manifests()
+    service = next(doc for doc in resources if doc["kind"] == "Service")
+    assert service["spec"]["type"] == "ClusterIP"
+```
+
+Use reserved example hostnames, illustrative image references and synthetic
+Secret names. Do not put real runtime configuration or credentials in test
+fixtures. The tests run locally with Helm and the same pinned Python/PyYAML
+tooling as the release checker.
+
+From the repository root, lint the source with its test values, then run its
+registered contract and the release artifact check:
+
+```sh
+helm lint studio-booking -f tests/studio-booking/values.yaml
+uv run --script scripts/test-chart-render.py studio-booking
+uv run --script scripts/check-chart-release.py studio-booking
+```
+
+Pass multiple chart names to test selected contracts, or omit the names to
+test all registered contracts. Add coverage to existing charts as their
+behaviour changes. Offline renders establish manifest behaviour; the owning
+environment's separate deployment checks establish live connectivity and
+runtime acceptance.
+
 ## Publishing chart changes
 
 GitHub Pages serves the `docs/` directory on `master`. Chart source and

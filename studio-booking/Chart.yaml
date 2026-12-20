@@ -1,0 +1,5 @@
+apiVersion: v2
+name: studio-booking
+description: Separate HTTPS UI and API workloads for the synthetic Studio Booking preview
+version: 0.1.0
+type: application
