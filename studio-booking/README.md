@@ -58,15 +58,15 @@ does not establish either external reviewer authorization or origin-path TLS.
 
 ## Offline validation
 
-Run these from the chart repository root. The source checkout's
-`examples/render-only.yaml` provides illustrative, unavailable image digests
-and reserved hostnames for render verification. It is excluded from the release
-archive and must never be used as a deployment input.
+Run these from the chart repository root using its shared offline render
+convention. The repository-side `tests/studio-booking/values.yaml` fixture uses
+illustrative, unavailable image references and reserved hostnames. The same
+contract runs against the source and packaged chart. Keep these test values out
+of deployment configuration.
 
 ```sh
-helm lint studio-booking -f studio-booking/examples/render-only.yaml
-helm template studio-booking studio-booking --namespace studio-booking-preview -f studio-booking/examples/render-only.yaml
-uv run --script scripts/test-studio-booking-chart.py
+helm lint studio-booking -f tests/studio-booking/values.yaml
+uv run --script scripts/test-chart-render.py studio-booking
 uv run --script scripts/check-chart-release.py studio-booking
 ```
 
