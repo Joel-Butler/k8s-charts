@@ -1,0 +1,34 @@
+# Repository guidance
+
+Read the relevant chart README and the [contributor overview](README.md) before
+planning or editing a chart. The chart repository publishes reusable packages;
+each consuming environment owns its runtime configuration and rollout.
+
+## Architecture checkpoint at pickup
+
+Before delegating or implementing work that makes a significant architectural
+choice, identify the choice and link the exact Accepted ADR or owner-approved
+platform standard that covers it. The parent task is responsible for the gate;
+do not let a worker choose a new platform or operating model by default.
+
+A significant choice changes a chart's deployment or support contract, including
+resource/reconciler ownership, networking or TLS, credentials or trust, data
+retention or migrations, workload topology, or the build/CI/publishing path.
+For build changes, assess the source and exact revision, CI platform, runner
+ownership/trust and placement, native versus cross-build or emulation, and
+release promotion separately. Approval of one does not settle the others.
+
+When there is no covering decision, present the options, recommendation,
+trade-offs, scope limits and verification plan to the owner. Keep the affected
+implementation paused until the owner explicitly agrees and the decision is
+recorded in an Accepted ADR or canonical platform guidance. Read-only discovery
+and unrelated authorised work may continue. If a blocker or new evidence would
+require departing from the approved approach, reopen the checkpoint before
+changing course. A routine fix or chart update within an approved pattern does
+not need a new ADR.
+
+Link the covering decision and record implementation/verification evidence in
+the PR. Workflow permissions, passing tests, a draft PR and approval of a
+chart package are not authority to publish independently or deploy to a
+consuming cluster. Follow the chart repository's versioning and release
+process and the consuming owner's separate rollout authority.
