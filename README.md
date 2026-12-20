@@ -8,6 +8,16 @@ To add this repo:
 ```
 helm repo add jbk8s https://joel-butler.github.io/k8s-charts/
 ```
+## Contributor overview
+
+Use the [architecture checkpoint](AGENTS.md#architecture-checkpoint-at-pickup)
+before handing work to a worker or implementing a significant change. Reuse an
+accepted design when it covers the exact choice. If a chart would change who
+owns a resource, how a consuming environment deploys it, or where and how its
+release artifacts are built, agree the design with the owner first and link the
+record in the PR. Routine work within an approved pattern does not need a new
+architecture record.
+
 ## Offline chart render tests
 
 Use the shared render-contract runner when adding a chart or changing chart

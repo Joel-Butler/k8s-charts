@@ -1,0 +1,21 @@
+## Change and scope
+
+Explain what changed and link the issue or request. For a chart change, name
+the affected chart and intended release version.
+
+## Architecture checkpoint
+
+- [ ] Routine change within the existing approved pattern (briefly identify it), or
+- [ ] Significant change: link the Accepted ADR or canonical owner-approved decision covering the exact choice, including any approved deviation.
+
+If the decision is still open, submit design only and keep the affected
+implementation out of this PR. For build changes, separate source/revision, CI
+platform, runner ownership/trust and placement, execution strategy, and release
+promotion.
+
+## Verification
+
+List the commands, results and any checks not run. For chart changes, verify
+source render and lint, the versioned archive, and the index as applicable.
+Distinguish offline verification from publication and live deployment; neither
+is implied by review of this PR.
