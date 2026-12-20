@@ -62,8 +62,9 @@ values and let Argo synchronize both Deployments to zero replicas. The
 suspended Deployments use sync wave `-110` so quiescence can occur before
 later infrastructure health gates. Confirm the old pods have terminated
 before database backup, reset or recovery. The environment renderer omits
-the verify, migrate and seed hooks while suspended and restores their
-ordering when `suspend: false` resumes the workloads. Keep reviewer traffic
+the desired verify, migrate and seed Jobs while suspended. The retained Jobs
+remain available as evidence. Confirm any active database Jobs have finished
+before backup, reset or recovery. Resuming selects the reviewed attempt again. Keep reviewer traffic
 disabled until the required recovery, migration and access checks pass.
 
 ## Offline validation
