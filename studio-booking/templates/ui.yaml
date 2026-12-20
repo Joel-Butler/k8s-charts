@@ -31,8 +31,12 @@ metadata:
   name: {{ $name }}
   labels:
     {{- include "studio-booking.labels" $component | nindent 4 }}
+  {{- if .Values.suspend }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-110"
+  {{- end }}
 spec:
-  replicas: 1
+  replicas: {{ ternary 0 1 .Values.suspend }}
   selector:
     matchLabels:
       {{- include "studio-booking.selector" $component | nindent 6 }}

@@ -1,5 +1,7 @@
 """Studio Booking chart-specific rendered manifest contract."""
 
+from copy import deepcopy
+
 RELEASE_NAME = "studio-booking"
 NAMESPACE = "studio-booking-preview"
 
@@ -94,7 +96,19 @@ def verify_resources(documents):
 
 
 def check(render):
-    verify_resources(render.manifests())
+    running = render.manifests()
+    verify_resources(running)
+    assert render.manifests("suspend=false") == running
+    suspended = deepcopy(running)
+    for doc in suspended:
+        if doc["kind"] == "Deployment":
+            doc["spec"]["replicas"] = 0
+            doc["metadata"]["annotations"] = {
+                "argocd.argoproj.io/sync-wave": "-110",
+            }
+    assert render.manifests("suspend=true") == suspended
+    for invalid in ("suspend=maybe", "suspend=1", "suspend=null"):
+        render.reject(invalid, expected="suspend must be a boolean")
     for component, disabled in (("api", "ui"), ("ui", "api")):
         docs = render.manifests(f"{disabled}.enabled=false")
         assert len(docs) == 3

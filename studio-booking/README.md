@@ -37,6 +37,7 @@ automount, as do the Pods themselves.
 | `api.database.credentialsSecretName` | Existing runtime basic-auth Secret, with `username` and `password` keys for the API login. |
 | `api.database.caSecretName` | Existing CNPG CA Secret containing `ca.crt`. |
 | `imagePullSecrets` | Optional list of names of existing registry pull Secrets, e.g. `[{name: registry-reader}]`. |
+| `suspend` | Boolean, default false. True keeps the enabled workload resources and sets both Deployments to zero replicas for Git-managed maintenance. |
 | `api.enabled`, `ui.enabled` | Enable each component separately for deployment and rendering. Both default to true. The UI still requires the API TLS identity and CA values when deployed independently. Coordinate staged changes through the reviewed environment controller. |
 | `api.resources`, `ui.resources` | CPU and memory requests and limits. The defaults are initial prototype sizing and must be reconciled against actual capacity and observed runtime. |
 
@@ -47,14 +48,23 @@ filesystem, the default seccomp profile and no Linux capabilities. Each containe
 receives only the credentials needed for its own role. UI requests cannot use
 plaintext local mode, and the API always uses verified database TLS.
 
-The API has exactly one replica with a Recreate strategy because its scope keys
-and fictional sessions are process-local. An API replacement retires those
-sessions. The API's verified exec probes contact its loopback HTTPS listener and
+When active, the API and UI each have exactly one replica. The API uses the
+Recreate strategy because its scope keys and fictional sessions are
+process-local. An API replacement retires those sessions. The API's verified exec probes contact its loopback HTTPS listener and
 readiness checks the runtime role's live database connection. The UI's verified
 exec probes check its own loopback HTTPS health endpoint independently from the
 API; projected certificate and CA updates take effect on controlled workload
 replacement. Verify the protected reviewer entry point separately. A ready Pod
 does not establish either external reviewer authorization or origin-path TLS.
+
+For owner-approved maintenance, commit `suspend: true` in the environment
+values and let Argo synchronize both Deployments to zero replicas. The
+suspended Deployments use sync wave `-110` so quiescence can occur before
+later infrastructure health gates. Confirm the old pods have terminated
+before database backup, reset or recovery. The environment renderer omits
+the verify, migrate and seed hooks while suspended and restores their
+ordering when `suspend: false` resumes the workloads. Keep reviewer traffic
+disabled until the required recovery, migration and access checks pass.
 
 ## Offline validation
 

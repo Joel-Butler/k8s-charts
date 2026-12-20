@@ -8,6 +8,9 @@ hosts:
 # Names of existing registry pull Secrets, if required.
 imagePullSecrets: []
 
+# Git-managed quiescence during preview recovery or maintenance.
+suspend: false
+
 api:
   enabled: true
   image:
