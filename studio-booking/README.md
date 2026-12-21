@@ -14,8 +14,9 @@ Version 0.2.0 changes the values contract. Move the former `ui.access` fields to
 
 Use a reviewed environment values file. The chart intentionally refuses to
 render enabled components with unset required inputs or unpinned images.
-Supply both image references from the same reviewed Studio Booking revision,
-with a versioned tag and immutable digest for each registry manifest. Confirm
+For the first release, supply the two workload image references and the
+separately managed migration image reference from the same reviewed Studio
+Booking revision, with a versioned tag and immutable digest for each registry manifest. Confirm
 the required architecture support separately. The chart's only bundled values
 are safe runtime defaults and empty release-specific references.
 
