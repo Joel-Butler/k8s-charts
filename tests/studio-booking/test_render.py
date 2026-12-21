@@ -114,10 +114,37 @@ def check(render):
     for invalid in ("suspend=maybe", "suspend=1", "suspend=null"):
         render.reject(invalid, expected="suspend must be a boolean")
     for component, disabled in (("api", "ui"), ("ui", "api")):
-        docs = render.manifests(f"{disabled}.enabled=false")
-        assert len(docs) == 3
-        assert all(doc["metadata"]["name"] == f"studio-booking-{component}"
-                   for doc in docs)
+        name = f"studio-booking-{component}"
+        expected = [doc for doc in running if doc["metadata"]["name"] == name]
+        expected_suspended = [doc for doc in suspended if doc["metadata"]["name"] == name]
+        overrides = (
+            f"{disabled}.enabled=false",
+            f"{disabled}.image.repository=",
+            f"{disabled}.image.tag=",
+            f"{disabled}.image.digest=",
+            f"{disabled}.tls.host=",
+            f"{disabled}.tls.secretName=",
+            f"{disabled}.tls.caConfigMapName=",
+        )
+        if disabled == "api":
+            overrides += (
+                "api.database.host=",
+                "api.database.credentialsSecretName=",
+                "api.database.caSecretName=",
+            )
+        assert len(expected) == 3
+        assert render.manifests(*overrides) == expected
+        assert render.manifests(*overrides, "suspend=true") == expected_suspended
+        # A disabled component's release or database target cannot change
+        # any resources rendered for the enabled component.
+        changed = (
+            f"{disabled}.image.tag=independent-release",
+            f"{disabled}.image.digest=sha256:" + "3" * 64,
+        )
+        if disabled == "api":
+            changed += ("api.database.host=restored-db.example.invalid",
+                        "api.database.caSecretName=restored-db-ca")
+        assert render.manifests(f"{disabled}.enabled=false", *changed) == expected
     alias_docs = render.manifests("hosts.fernAlias=fern-form.example.invalid")
     for doc in alias_docs:
         if doc["kind"] == "Deployment":
