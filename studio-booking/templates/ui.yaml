@@ -55,9 +55,9 @@ spec:
       {{- end }}
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -69,13 +69,9 @@ spec:
               containerPort: 4173
           env:
             {{- include "studio-booking.hostEnv" . | nindent 12 }}
-            - name: STUDIO_PREVIEW_CONTAINER
-              value: "1"
-            {{- include "studio-booking.accessEnv" .Values.ui.access | nindent 12 }}
-            - name: STUDIO_API_HOST
-              value: {{ include "studio-booking.dnsName" (dict "field" "api.tls.host" "value" .Values.api.tls.host) | quote }}
-            - name: STUDIO_API_TLS_CA_FILE
-              value: /run/studio-api-ca/ca.crt
+            {{- include "studio-booking.accessEnv" .Values.access | nindent 12 }}
+            - name: STUDIO_UI_BIND
+              value: 0.0.0.0:4173
             - name: STUDIO_UI_TLS_HOST
               value: {{ include "studio-booking.dnsName" (dict "field" "ui.tls.host" "value" .Values.ui.tls.host) | quote }}
             - name: STUDIO_UI_TLS_CERT_FILE
@@ -95,19 +91,19 @@ spec:
           # downtime as a reason to restart the UI. The API has its own probes.
           startupProbe:
             exec:
-              command: [node, /app/demo/probe.mjs]
+              command: [/usr/local/bin/studio-booking-ui, probe, live]
             periodSeconds: 2
             timeoutSeconds: 5
             failureThreshold: 30
           livenessProbe:
             exec:
-              command: [node, /app/demo/probe.mjs]
+              command: [/usr/local/bin/studio-booking-ui, probe, live]
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
           readinessProbe:
             exec:
-              command: [node, /app/demo/probe.mjs]
+              command: [/usr/local/bin/studio-booking-ui, probe, ready]
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 3
@@ -117,9 +113,6 @@ spec:
               readOnly: true
             - name: ui-ca
               mountPath: /run/studio-ui-ca
-              readOnly: true
-            - name: api-ca
-              mountPath: /run/studio-api-ca
               readOnly: true
       volumes:
         - name: ui-tls
@@ -134,12 +127,6 @@ spec:
         - name: ui-ca
           configMap:
             name: {{ include "studio-booking.dnsName" (dict "field" "ui.tls.caConfigMapName" "value" .Values.ui.tls.caConfigMapName) | quote }}
-            items:
-              - key: ca.crt
-                path: ca.crt
-        - name: api-ca
-          configMap:
-            name: {{ include "studio-booking.dnsName" (dict "field" "api.tls.caConfigMapName" "value" .Values.api.tls.caConfigMapName) | quote }}
             items:
               - key: ca.crt
                 path: ca.crt

@@ -11,6 +11,12 @@ imagePullSecrets: []
 # Git-managed quiescence during preview recovery or maintenance.
 suspend: false
 
+# One authority and audience mapping for both independent origin gates.
+access:
+  issuer: ""
+  fernAudience: ""
+  pebbleAudience: ""
+
 api:
   enabled: true
   image:
@@ -44,11 +50,6 @@ ui:
     host: ""
     secretName: ""
     caConfigMapName: ""
-  access:
-    # Cloudflare Access assertion issuer and application audience identifiers.
-    issuer: ""
-    fernAudience: ""
-    pebbleAudience: ""
   resources:
     requests:
       cpu: 50m

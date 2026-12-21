@@ -1,8 +1,8 @@
 # Studio Booking preview chart
 
-Chart version 0.1.0 packages the independently built Studio Booking Rust API
-and React/Node UI as separate Deployments, ClusterIP Services and unprivileged
-ServiceAccounts. It is for a private prototype with synthetic data. The
+Chart version 0.2.0 packages the independently built Studio Booking Rust API
+and Rust static frontend as separate Deployments, ClusterIP Services and unprivileged
+ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/abb922b54efef8b2363a24cf0301d4fda6e352e8/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
 application repository owns the executable images and the preview migration and
 seed runner. The environment repository owns the private Gateway routes,
 verified backend TLS, Cloudflare Access provisioning, Cilium enforcement,
@@ -10,12 +10,18 @@ CNPG database, migration/seed Jobs and Secret/CA provisioning.
 
 ## Inputs
 
+Version 0.2.0 changes the values contract. Move the former `ui.access` fields to the single top-level `access` mapping. Select only independently gated Rust images matching the new chart and route configuration.
+
 Use a reviewed environment values file. The chart intentionally refuses to
 render enabled components with unset required inputs or unpinned images.
-Supply both image references from the same reviewed Studio Booking revision,
-with a versioned tag and immutable digest for each registry manifest. Confirm
+For the first release, supply the two workload image references and the
+separately managed migration image reference from the same reviewed Studio
+Booking revision, with a versioned tag and immutable digest for each registry manifest. Confirm
 the required architecture support separately. The chart's only bundled values
 are safe runtime defaults and empty release-specific references.
+The environment's reviewed UI-only promotion mode may select a new UI source
+and digest while preserving the active API reference, migration identity and
+all other values after exact mixed-image compatibility checks.
 
 Names depend on the Helm release name. For release `studio-booking` the UI
 Service is `studio-booking-ui:4173` and API Service is
@@ -29,30 +35,29 @@ automount, as do the Pods themselves.
 | --- | --- |
 | `hosts.fern`, `hosts.pebble`, `hosts.fernAlias` | Explicit studio hostname mapping. The first two are required and the alias is optional. Any names supplied must be distinct, fully qualified lowercase DNS names. Both workloads receive the same values. |
 | `api.image` and `ui.image` | `repository`, explicit reviewed `tag`, and `digest` (full `sha256:…`). |
-| `api.tls.host`, `ui.tls.host` | Internal Service DNS names to verify in TLS certificates. The UI uses `api.tls.host` for both its connection target and the TLS identity of the upstream API, independently from the original tenant HTTP Host. The UI probe verifies `ui.tls.host`. |
+| `api.tls.host`, `ui.tls.host` | Internal Service DNS names to verify in TLS certificates. Each origin’s probe verifies its own TLS host. The Gateway verifies each Service independently while preserving the original tenant HTTP Host. |
 | `api.tls.secretName`, `ui.tls.secretName` | Existing TLS Secrets, each providing `tls.crt` and `tls.key`, mounted read-only with group read access. |
-| `api.tls.caConfigMapName`, `ui.tls.caConfigMapName` | Existing public CA ConfigMaps containing `ca.crt`. The UI also receives the API CA. |
-| `ui.access.issuer`, `ui.access.fernAudience`, `ui.access.pebbleAudience` | Required HTTPS Cloudflare Access team origin (`https://<team>.cloudflareaccess.com`) and distinct 64-character lowercase hex application audiences. The UI origin gate is enabled unconditionally; the Fern alias, if enabled, uses the Fern audience. |
+| `api.tls.caConfigMapName`, `ui.tls.caConfigMapName` | Existing public CA ConfigMaps containing `ca.crt`. Each workload receives its own probe trust bundle. |
+| `access.issuer`, `access.fernAudience`, `access.pebbleAudience` | Required HTTPS Cloudflare Access team origin (`https://<team>.cloudflareaccess.com`) and distinct 64-character lowercase hex application audiences. Both origin gates receive this single configuration and are enabled unconditionally; the Fern alias, if enabled, uses the Fern audience. |
 | `api.database.host`, `api.database.name` | Verified CNPG RW Service TLS hostname, and fixed preview database `studio_preview`. |
 | `api.database.credentialsSecretName` | Existing runtime basic-auth Secret, with `username` and `password` keys for the API login. |
 | `api.database.caSecretName` | Existing CNPG CA Secret containing `ca.crt`. |
 | `imagePullSecrets` | Optional list of names of existing registry pull Secrets, e.g. `[{name: registry-reader}]`. |
 | `suspend` | Boolean, default false. True keeps the enabled workload resources and sets both Deployments to zero replicas for Git-managed maintenance. |
-| `api.enabled`, `ui.enabled` | Enable each component separately for deployment and rendering. Both default to true. The UI still requires the API TLS identity and CA values when deployed independently. Coordinate staged changes through the reviewed environment controller. |
+| `api.enabled`, `ui.enabled` | Enable each component separately for deployment and rendering. Both default to true. Coordinate staged changes through the reviewed environment controller. |
 | `api.resources`, `ui.resources` | CPU and memory requests and limits. The defaults are initial prototype sizing and must be reconciled against actual capacity and observed runtime. |
 
 The chart renders neither Secret data nor credential stores. The private key
 files use mode `0440` and their owning Pod's `fsGroup` provides runtime read
 access. The runtime uses a non-root UID matching each image, a read-only root
 filesystem, the default seccomp profile and no Linux capabilities. Each container
-receives only the credentials needed for its own role. UI requests cannot use
-plaintext local mode, and the API always uses verified database TLS.
+receives only the credentials needed for its own role. Both origins use certificate-verified HTTPS; the API always uses verified database TLS. The frontend receives no database or API upstream configuration.
 
 When active, the API and UI each have exactly one replica. The API uses the
 Recreate strategy because its scope keys and fictional sessions are
 process-local. An API replacement retires those sessions. The API's verified exec probes contact its loopback HTTPS listener and
-readiness checks the runtime role's live database connection. The UI's verified
-exec probes check its own loopback HTTPS health endpoint independently from the
+readiness checks the runtime role's live database connection. The frontend’s Rust executable
+probes check its own loopback HTTPS health endpoint independently from the
 API; projected certificate and CA updates take effect on controlled workload
 replacement. Verify the protected reviewer entry point separately. A ready Pod
 does not establish either external reviewer authorization or origin-path TLS.

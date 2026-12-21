@@ -25,7 +25,7 @@ ui:
     host: studio-booking-ui.studio-booking-preview.svc.cluster.local
     secretName: ui-tls-render-check
     caConfigMapName: ui-ca-render-check
-  access:
-    issuer: https://render-check.cloudflareaccess.com
-    fernAudience: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-    pebbleAudience: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+access:
+  issuer: https://render-check.cloudflareaccess.com
+  fernAudience: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  pebbleAudience: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
