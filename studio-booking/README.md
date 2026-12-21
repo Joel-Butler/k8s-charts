@@ -2,7 +2,7 @@
 
 Chart version 0.2.0 packages the independently built Studio Booking Rust API
 and Rust static frontend as separate Deployments, ClusterIP Services and unprivileged
-ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/a4515b69d3aac72c16a05d07b0b9ac4e10073548/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
+ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/abb922b54efef8b2363a24cf0301d4fda6e352e8/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
 application repository owns the executable images and the preview migration and
 seed runner. The environment repository owns the private Gateway routes,
 verified backend TLS, Cloudflare Access provisioning, Cilium enforcement,
@@ -19,6 +19,9 @@ separately managed migration image reference from the same reviewed Studio
 Booking revision, with a versioned tag and immutable digest for each registry manifest. Confirm
 the required architecture support separately. The chart's only bundled values
 are safe runtime defaults and empty release-specific references.
+The environment's reviewed UI-only promotion mode may select a new UI source
+and digest while preserving the active API reference, migration identity and
+all other values after exact mixed-image compatibility checks.
 
 Names depend on the Helm release name. For release `studio-booking` the UI
 Service is `studio-booking-ui:4173` and API Service is
