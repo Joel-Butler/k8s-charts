@@ -76,14 +76,14 @@ limits:
 {{- end -}}
 
 {{- define "studio-booking.accessEnv" -}}
-{{- $issuer := required "set ui.access.issuer" .issuer -}}
-{{- $fern := required "set ui.access.fernAudience" .fernAudience -}}
-{{- $pebble := required "set ui.access.pebbleAudience" .pebbleAudience -}}
+{{- $issuer := required "set access.issuer" .issuer -}}
+{{- $fern := required "set access.fernAudience" .fernAudience -}}
+{{- $pebble := required "set access.pebbleAudience" .pebbleAudience -}}
 {{- if not (regexMatch `^https://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$` $issuer) -}}
-  {{- fail "ui.access.issuer requires the HTTPS Cloudflare Access team origin" -}}
+  {{- fail "access.issuer requires the HTTPS Cloudflare Access team origin" -}}
 {{- end -}}
 {{- if or (not (regexMatch `^[a-f0-9]{64}$` $fern)) (not (regexMatch `^[a-f0-9]{64}$` $pebble)) (eq $fern $pebble) -}}
-  {{- fail "ui.access requires distinct, 64-character lowercase hex application audiences" -}}
+  {{- fail "access requires distinct, 64-character lowercase hex application audiences" -}}
 {{- end -}}
 - name: STUDIO_REQUIRE_CLOUDFLARE_ACCESS
   value: "true"

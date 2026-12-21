@@ -11,7 +11,7 @@ def verify_resources(documents):
     assert len(index) == len(documents) == 6
     for component, port, uid, digest in (
         ("api", 8080, 65534, "1" * 64),
-        ("ui", 4173, 1000, "2" * 64),
+        ("ui", 4173, 65534, "2" * 64),
     ):
         name = f"studio-booking-{component}"
         deployment = index["Deployment", name]["spec"]
@@ -53,9 +53,10 @@ def verify_resources(documents):
         assert env["STUDIO_FERN_HOST"]["value"] == "fern.example.invalid"
         assert env["STUDIO_PEBBLE_HOST"]["value"] == "pebble.example.invalid"
         assert "STUDIO_FERN_ALIAS_HOST" not in env
-        assert env["STUDIO_API_HOST"]["value"] == (
-            "studio-booking-api.studio-booking-preview.svc.cluster.local"
-        )
+        assert env["STUDIO_REQUIRE_CLOUDFLARE_ACCESS"]["value"] == "true"
+        assert env["STUDIO_ACCESS_ISSUER"]["value"] == "https://render-check.cloudflareaccess.com"
+        assert env["STUDIO_ACCESS_FERN_AUDIENCE"]["value"] == "a" * 64
+        assert env["STUDIO_ACCESS_PEBBLE_AUDIENCE"]["value"] == "b" * 64
         volumes = {volume["name"]: volume for volume in pod["volumes"]}
         mounts = {mount["name"]: mount for mount in container["volumeMounts"]}
         assert set(volumes) == set(mounts)
@@ -66,16 +67,16 @@ def verify_resources(documents):
                                 {"key": "tls.key", "path": "tls.key"}]
         assert tls["secretName"] == f"{component}-tls-render-check"
         assert mounts[f"{component}-tls"]["mountPath"] == f"/run/studio-{component}-tls"
-        assert env["STUDIO_API_TLS_CA_FILE"]["value"] == "/run/studio-api-ca/ca.crt"
-        assert volumes["api-ca"]["configMap"]["name"] == "api-ca-render-check"
+        assert env[f"STUDIO_{component.upper()}_TLS_CA_FILE"]["value"] == f"/run/studio-{component}-ca/ca.crt"
+        assert volumes[f"{component}-ca"]["configMap"]["name"] == f"{component}-ca-render-check"
         for probe in ("startupProbe", "livenessProbe", "readinessProbe"):
             command = container[probe]["exec"]["command"]
-            if component == "api":
-                mode = "ready" if probe == "readinessProbe" else "live"
-                assert command == ["/usr/local/bin/studio-booking-api", "probe", mode]
-            else:
-                assert command == ["node", "/app/demo/probe.mjs"]
+            mode = "ready" if probe == "readinessProbe" else "live"
+            assert command == [f"/usr/local/bin/studio-booking-{component}", "probe", mode]
         if component == "api":
+            assert env["STUDIO_API_HOST"]["value"] == (
+                "studio-booking-api.studio-booking-preview.svc.cluster.local"
+            )
             assert deployment["strategy"] == {"type": "Recreate"}
             assert env["STUDIO_PROTOTYPE_MODE"]["value"] == "true"
             assert env["STUDIO_DB_NAME"]["value"] == "studio_preview"
@@ -87,10 +88,13 @@ def verify_resources(documents):
             assert volumes["db-ca"]["secret"]["secretName"] == "db-ca-render-check"
             assert "ui-tls" not in volumes
         else:
-            assert env["STUDIO_REQUIRE_CLOUDFLARE_ACCESS"]["value"] == "true"
-            for name in ("ISSUER", "FERN_AUDIENCE", "PEBBLE_AUDIENCE"):
-                assert env[f"STUDIO_ACCESS_{name}"]["value"]
-            assert "api-tls" not in volumes
+            assert env["STUDIO_UI_TLS_HOST"]["value"] == (
+                "studio-booking-ui.studio-booking-preview.svc.cluster.local"
+            )
+            assert env["STUDIO_UI_BIND"]["value"] == "0.0.0.0:4173"
+            assert set(volumes) == {"ui-tls", "ui-ca"}
+            assert "STUDIO_PREVIEW_CONTAINER" not in env
+            assert not any(name.startswith("STUDIO_API_") for name in env)
             assert not any(name.startswith("STUDIO_DB_") for name in env)
             assert not any("valueFrom" in entry for entry in env.values())
 
@@ -127,12 +131,12 @@ def check(render):
     render.reject("api.image.digest=", expected="set the immutable image digest")
     render.reject("api.image.digest=sha256:123", expected="complete sha256 digest")
     render.reject("ui.image.tag=latest", expected="not a floating tag")
-    render.reject("ui.access.issuer=", expected="set ui.access.issuer")
-    render.reject("ui.access.fernAudience=", expected="set ui.access.fernAudience")
-    render.reject("ui.access.pebbleAudience=", expected="set ui.access.pebbleAudience")
-    render.reject("ui.access.issuer=https://other.example.invalid", expected="HTTPS Cloudflare Access team origin")
-    render.reject("ui.access.fernAudience=abc", expected="distinct, 64-character lowercase hex")
-    render.reject("ui.access.fernAudience=" + "b" * 64, expected="distinct, 64-character lowercase hex")
+    render.reject("access.issuer=", expected="set access.issuer")
+    render.reject("access.fernAudience=", expected="set access.fernAudience")
+    render.reject("access.pebbleAudience=", expected="set access.pebbleAudience")
+    render.reject("access.issuer=https://other.example.invalid", expected="HTTPS Cloudflare Access team origin")
+    render.reject("access.fernAudience=abc", expected="distinct, 64-character lowercase hex")
+    render.reject("access.fernAudience=" + "b" * 64, expected="distinct, 64-character lowercase hex")
     render.reject("api.database.name=working", expected="must be named studio_preview")
     render.reject("api.database.credentialsSecretName=", expected="set api.database.credentialsSecretName")
     render.reject("api.tls.secretName=", expected="set api.tls.secretName")

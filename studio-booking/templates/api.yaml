@@ -72,6 +72,7 @@ spec:
               containerPort: 8080
           env:
             {{- include "studio-booking.hostEnv" . | nindent 12 }}
+            {{- include "studio-booking.accessEnv" .Values.access | nindent 12 }}
             - name: STUDIO_PROTOTYPE_MODE
               value: "true"
             - name: STUDIO_API_BIND
