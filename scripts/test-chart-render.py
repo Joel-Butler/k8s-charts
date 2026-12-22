@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["PyYAML==6.0.3"]
 # ///
-"""Run registered offline Helm render contracts against source and package."""
+"""Run registered offline Helm render contracts against a candidate source or release package."""
 
 import argparse
 import runpy
@@ -51,13 +51,13 @@ class ChartRender:
         assert expected in result.stderr, result.stderr
 
 
-def check_chart(chart, root=ROOT):
+def check_chart(chart, root=ROOT, *, candidate=False):
     source = root / chart
     metadata = yaml.safe_load((source / "Chart.yaml").read_text())
     if metadata["name"] != chart:
         raise ValueError("chart directory and Chart.yaml name differ")
     archive = root / "docs" / f"{chart}-{metadata['version']}.tgz"
-    if not archive.is_file():
+    if not candidate and not archive.is_file():
         raise ValueError(f"package {archive.name} before running its render contract")
 
     suite = root / "tests" / chart
@@ -67,9 +67,13 @@ def check_chart(chart, root=ROOT):
     contract = runpy.run_path(str(suite / "test_render.py"))
 
     source_render = ChartRender(source, values, contract["RELEASE_NAME"], contract["NAMESPACE"])
+    contract["check"](source_render)
+    if candidate:
+        print(f"PASS: {chart} candidate source render contract")
+        return
+
     package_render = ChartRender(archive, values, contract["RELEASE_NAME"], contract["NAMESPACE"])
-    for render in (source_render, package_render):
-        contract["check"](render)
+    contract["check"](package_render)
     if source_render.manifests() != package_render.manifests():
         raise AssertionError("source and packaged chart render different manifests")
     print(f"PASS: {chart} source and package render contract")
@@ -80,6 +84,10 @@ def main():
     parser.add_argument(
         "charts", nargs="*", metavar="CHART",
         help="chart directory names (defaults to every registered render contract)",
+    )
+    parser.add_argument(
+        "--candidate", action="store_true",
+        help="test working source only, without a versioned release archive",
     )
     args = parser.parse_args()
     if not __debug__:
@@ -94,7 +102,7 @@ def main():
         if Path(chart).name != chart or chart in {".", "..", "docs", "tests"}:
             parser.error(f"expected a chart directory name, got {chart!r}")
         try:
-            check_chart(chart)
+            check_chart(chart, candidate=args.candidate)
         except AssertionError:
             print(f"FAIL: {chart}: render assertion", file=sys.stderr)
             traceback.print_exc()

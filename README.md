@@ -58,8 +58,10 @@ Each chart's offline suite lives outside its package:
 - `tests/<chart>/test_render.py` declares the Helm release name and namespace
   and defines `check(render)` with chart-specific assertions.
 
-The runner executes the same contract against the source directory and its
-versioned archive in `docs/`, then compares their rendered documents. Use
+During iteration the runner can execute the contract directly against working
+source using `--candidate`, without a versioned archive. At final release review,
+the default mode executes the same contract against source and the versioned
+archive in `docs/`, then compares their rendered documents. Use
 `render.manifests(*overrides)` for parsed YAML, and
 `render.reject(*overrides, expected="diagnostic")` to check invalid input.
 Overrides use Helm's `--set` syntax; pass `fixture=False` to render its defaults.
@@ -82,8 +84,17 @@ Secret names. Do not put real runtime configuration or credentials in test
 fixtures. The tests run locally with Helm and the same pinned Python/PyYAML
 tooling as the release checker.
 
-From the repository root, lint the source with its test values, then run its
-registered contract and the release artifact check:
+From the repository root, lint the source with synthetic values and run its
+registered candidate contract:
+
+```sh
+helm lint studio-booking -f tests/studio-booking/values.yaml
+uv run --script scripts/test-chart-render.py --candidate studio-booking
+```
+
+Iterate locally or from the exact approved repository source until the candidate
+outcome is proved. Prepare the versioned archive and index for the consolidated
+release change; publish only through the reviewed merge. The final checks are:
 
 ```sh
 helm lint studio-booking -f tests/studio-booking/values.yaml
