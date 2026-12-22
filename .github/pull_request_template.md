@@ -15,7 +15,10 @@ promotion.
 
 ## Verification
 
-List the commands, results and any checks not run. For chart changes, verify
+Identify the affected contract, agreed candidate test scope if relevant, and
+any applicable earlier evidence reused with its unchanged inputs. Flag material
+changes to the plan or disproportionate cross-repository approval steps. List
+the commands, results and any checks not run. For chart changes, verify
 source render and lint, the versioned archive, and the index as applicable.
 Distinguish offline verification from publication and live deployment; neither
 is implied by review of this PR.

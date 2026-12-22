@@ -4,6 +4,8 @@ Read the relevant chart README and the [contributor overview](README.md) before
 planning or editing a chart. The chart repository publishes reusable packages;
 each consuming environment owns its runtime configuration and rollout.
 
+Follow [ADR 0001](adr/0001-test-candidate-charts-before-publication.md) and the [working-branch validation guide](README.md#working-branch-testing-and-proportionate-validation) for candidate development. At pickup, identify applicable tests and expected cross-repository gates. Flag repeated approvals, unrelated tests or re-proving unchanged chart behaviour; validate the consolidated candidate before publication.
+
 ## Architecture checkpoint at pickup
 
 Before delegating or implementing work that makes a significant architectural

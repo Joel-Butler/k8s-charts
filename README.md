@@ -18,6 +18,34 @@ release artifacts are built, agree the design with the owner first and link the
 record in the PR. Routine work within an approved pattern does not need a new
 architecture record.
 
+## Working-branch testing and proportionate validation
+
+Apply [ADR 0001](adr/0001-test-candidate-charts-before-publication.md). Agree
+the chart behaviour to demonstrate, the test boundary, relevant checks and
+expected owner/consumer coordination at pickup. Iteratively lint and render
+the affected chart on its working branch with stable synthetic fixture values.
+Exercise a meaningful failure case where applicable. When actual integration
+is necessary, use an exact candidate commit or isolated package digest in the
+consuming environment's owner-approved working-branch test scope.
+
+Review the consolidated chart before publication. Run the applicable lint,
+render and source/archive/index release checks for affected chart changes.
+If a consumer changes only its selection, environment values or operation,
+reuse unchanged chart evidence when the relevant contract and inputs still
+match; the consumer verifies its changed render or actual outcome. Retain
+historical evidence at its original tested revision. Do not create a chart PR,
+repackage a published version or rerun unrelated suites solely to exercise a
+consumer operation.
+
+If repeated reviews, serial promotion gates, duplicated checks or fixture
+maintenance dominate the original test objective, surface the remaining
+acceptance gap and estimated coordination cost. Propose a narrower test or
+consolidated candidate review. Discuss material scope or authority changes
+with the owner; routine iteration within an approved boundary remains free
+of additional approval gates.
+
+See the [chart decision journal](adr/README.md) for accepted decisions.
+
 ## Offline chart render tests
 
 Use the shared render-contract runner when adding a chart or changing chart
