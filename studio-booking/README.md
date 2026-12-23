@@ -47,6 +47,8 @@ automount, as do the Pods themselves.
 | `api.enabled`, `ui.enabled` | Enable each component separately for deployment and rendering. Both default to true. Coordinate staged changes through the reviewed environment controller. |
 | `api.resources`, `ui.resources` | CPU and memory requests and limits. The defaults are initial prototype sizing and must be reconciled against actual capacity and observed runtime. |
 
+For private synthetic Dev/UAT only, select `access.mode=synthetic-iteration` in a registered `iteration-<UUIDv4>` namespace, with `access.issuer` set to its exact `https://studio-iteration-issuer.<namespace>.svc.cluster.local` Service and `access.issuerCaConfigMapName=studio-iteration-access-ca`. Both origins receive the dedicated read-only issuer CA and explicit synthetic mode, while the default `cloudflare` mode uses its existing public trust. See [Studio ADR 0029](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0029-use-an-isolated-synthetic-access-issuer.md). Candidate chart source is rendered directly from Git; publication and versioning remain a later reviewed release step.
+
 The chart renders neither Secret data nor credential stores. The private key
 files use mode `0440` and their owning Pod's `fsGroup` provides runtime read
 access. The runtime uses a non-root UID matching each image, a read-only root

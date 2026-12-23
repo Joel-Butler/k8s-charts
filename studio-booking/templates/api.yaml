@@ -72,7 +72,7 @@ spec:
               containerPort: 8080
           env:
             {{- include "studio-booking.hostEnv" . | nindent 12 }}
-            {{- include "studio-booking.accessEnv" .Values.access | nindent 12 }}
+            {{- include "studio-booking.accessEnv" . | nindent 12 }}
             - name: STUDIO_PROTOTYPE_MODE
               value: "true"
             - name: STUDIO_API_BIND
@@ -141,7 +141,20 @@ spec:
             - name: db-ca
               mountPath: /run/studio-db-ca
               readOnly: true
+            {{- if eq .Values.access.mode "synthetic-iteration" }}
+            - name: studio-access-issuer-ca
+              mountPath: /run/studio-access-issuer-ca
+              readOnly: true
+            {{- end }}
       volumes:
+        {{- if eq .Values.access.mode "synthetic-iteration" }}
+        - name: studio-access-issuer-ca
+          configMap:
+            name: {{ .Values.access.issuerCaConfigMapName | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
         - name: api-tls
           secret:
             secretName: {{ include "studio-booking.dnsName" (dict "field" "api.tls.secretName" "value" .Values.api.tls.secretName) | quote }}

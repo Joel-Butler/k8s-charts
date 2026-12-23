@@ -1,6 +1,7 @@
 """Studio Booking chart-specific rendered manifest contract."""
 
 from copy import deepcopy
+from dataclasses import replace
 
 RELEASE_NAME = "studio-booking"
 NAMESPACE = "studio-booking-preview"
@@ -54,6 +55,8 @@ def verify_resources(documents):
         assert env["STUDIO_PEBBLE_HOST"]["value"] == "pebble.example.invalid"
         assert "STUDIO_FERN_ALIAS_HOST" not in env
         assert env["STUDIO_REQUIRE_CLOUDFLARE_ACCESS"]["value"] == "true"
+        assert "STUDIO_ACCESS_ISSUER_MODE" not in env
+        assert "STUDIO_ACCESS_ISSUER_CA_FILE" not in env
         assert env["STUDIO_ACCESS_ISSUER"]["value"] == "https://render-check.cloudflareaccess.com"
         assert env["STUDIO_ACCESS_FERN_AUDIENCE"]["value"] == "a" * 64
         assert env["STUDIO_ACCESS_PEBBLE_AUDIENCE"]["value"] == "b" * 64
@@ -168,3 +171,26 @@ def check(render):
     render.reject("api.database.credentialsSecretName=", expected="set api.database.credentialsSecretName")
     render.reject("api.tls.secretName=", expected="set api.tls.secretName")
     render.reject("ui.tls.caConfigMapName=", expected="set ui.tls.caConfigMapName")
+
+    # A synthetic issuer is permitted only for the exact controlled effort namespace.
+    effort = "iteration-457c26ff-4f13-4da5-98ba-6c1f31b436b0"
+    private = replace(render, namespace=effort)
+    issuer = f"https://studio-iteration-issuer.{effort}.svc.cluster.local"
+    overrides = ("access.mode=synthetic-iteration", f"access.issuer={issuer}",
+                 "access.issuerCaConfigMapName=studio-iteration-access-ca")
+    for doc in private.manifests(*overrides):
+        if doc["kind"] != "Deployment":
+            continue
+        pod = doc["spec"]["template"]["spec"]
+        container = pod["containers"][0]
+        env = {entry["name"]: entry["value"] for entry in container["env"] if "value" in entry}
+        assert env["STUDIO_ACCESS_ISSUER"] == issuer
+        assert env["STUDIO_ACCESS_ISSUER_MODE"] == "synthetic-iteration"
+        assert env["STUDIO_ACCESS_ISSUER_CA_FILE"] == "/run/studio-access-issuer-ca/ca.crt"
+        assert {"name": "studio-access-issuer-ca", "mountPath": "/run/studio-access-issuer-ca", "readOnly": True} in container["volumeMounts"]
+        assert {"name": "studio-access-issuer-ca", "configMap": {"name": "studio-iteration-access-ca", "items": [{"key": "ca.crt", "path": "ca.crt"}]}} in pod["volumes"]
+    render.reject(*overrides, expected="requires a registered iteration namespace")
+    private.reject(*overrides, "access.issuer=https://other.cloudflareaccess.com", expected="registered namespace HTTPS Service")
+    private.reject(*overrides, "access.issuerCaConfigMapName=other-ca", expected="requires the effort issuer CA ConfigMap")
+    render.reject("access.issuerCaConfigMapName=studio-iteration-access-ca", expected="requires the public system trust bundle")
+    render.reject("access.mode=unexpected", expected="must be cloudflare or synthetic-iteration")
