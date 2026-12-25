@@ -1,6 +1,6 @@
 # Studio Booking preview chart
 
-Chart version 0.2.0 packages the independently built Studio Booking Rust API
+Chart version 0.3.0 packages the independently built Studio Booking Rust API
 and Rust static frontend as separate Deployments, ClusterIP Services and unprivileged
 ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/abb922b54efef8b2363a24cf0301d4fda6e352e8/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
 application repository owns the executable images and the preview migration and
@@ -47,7 +47,7 @@ automount, as do the Pods themselves.
 | `api.enabled`, `ui.enabled` | Enable each component separately for deployment and rendering. Both default to true. Coordinate staged changes through the reviewed environment controller. |
 | `api.resources`, `ui.resources` | CPU and memory requests and limits. The defaults are initial prototype sizing and must be reconciled against actual capacity and observed runtime. |
 
-For private synthetic Dev/UAT only, select `access.mode=synthetic-iteration` in a registered `iteration-<UUIDv4>` namespace, with `access.issuer` set to its exact `https://studio-iteration-issuer.<namespace>.svc.cluster.local` Service and `access.issuerCaConfigMapName=studio-iteration-access-ca`. Both origins receive the dedicated read-only issuer CA and explicit synthetic mode, while the default `cloudflare` mode uses its existing public trust. See [Studio ADR 0029](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0029-use-an-isolated-synthetic-access-issuer.md). Candidate chart source is rendered directly from Git; publication and versioning remain a later reviewed release step.
+For private synthetic Dev/UAT only, select `access.mode=synthetic-iteration` in a registered `iteration-<UUIDv4>` namespace, with `access.issuer` set to its exact `https://studio-iteration-issuer.<namespace>.svc.cluster.local` Service and `access.issuerCaConfigMapName=studio-iteration-access-ca`. Both origins receive the dedicated read-only issuer CA and explicit synthetic mode, while the default `cloudflare` mode uses its existing public trust. See [Studio ADR 0029](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0029-use-an-isolated-synthetic-access-issuer.md). Version 0.3.0 includes this synthetic mode. Dev/UAT can select an exact working Git revision; consuming environments retain independent release and rollout authority.
 
 The chart renders neither Secret data nor credential stores. The private key
 files use mode `0440` and their owning Pod's `fsGroup` provides runtime read
