@@ -13,6 +13,9 @@ suspend: false
 
 # One authority and audience mapping for both independent origin gates.
 access:
+  # Serving uses the default; isolated effort registrations may select synthetic-iteration.
+  mode: cloudflare
+  issuerCaConfigMapName: ""
   issuer: ""
   fernAudience: ""
   pebbleAudience: ""

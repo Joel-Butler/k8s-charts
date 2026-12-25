@@ -76,11 +76,30 @@ limits:
 {{- end -}}
 
 {{- define "studio-booking.accessEnv" -}}
-{{- $issuer := required "set access.issuer" .issuer -}}
-{{- $fern := required "set access.fernAudience" .fernAudience -}}
-{{- $pebble := required "set access.pebbleAudience" .pebbleAudience -}}
-{{- if not (regexMatch `^https://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$` $issuer) -}}
-  {{- fail "access.issuer requires the HTTPS Cloudflare Access team origin" -}}
+{{- $access := .Values.access -}}
+{{- $issuer := required "set access.issuer" $access.issuer -}}
+{{- $fern := required "set access.fernAudience" $access.fernAudience -}}
+{{- $pebble := required "set access.pebbleAudience" $access.pebbleAudience -}}
+{{- if eq $access.mode "cloudflare" -}}
+  {{- if not (regexMatch `^https://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$` $issuer) -}}
+    {{- fail "access.issuer requires the HTTPS Cloudflare Access team origin" -}}
+  {{- end -}}
+  {{- if $access.issuerCaConfigMapName -}}
+    {{- fail "Cloudflare Access requires the public system trust bundle" -}}
+  {{- end -}}
+{{- else if eq $access.mode "synthetic-iteration" -}}
+  {{- $ns := .Release.Namespace -}}
+  {{- if not (regexMatch `^iteration-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` $ns) -}}
+    {{- fail "synthetic Access requires a registered iteration namespace" -}}
+  {{- end -}}
+  {{- if ne $issuer (printf "https://studio-iteration-issuer.%s.svc.cluster.local" $ns) -}}
+    {{- fail "synthetic Access issuer must use the registered namespace HTTPS Service" -}}
+  {{- end -}}
+  {{- if ne $access.issuerCaConfigMapName "studio-iteration-access-ca" -}}
+    {{- fail "synthetic Access requires the effort issuer CA ConfigMap" -}}
+  {{- end -}}
+{{- else -}}
+  {{- fail "access.mode must be cloudflare or synthetic-iteration" -}}
 {{- end -}}
 {{- if or (not (regexMatch `^[a-f0-9]{64}$` $fern)) (not (regexMatch `^[a-f0-9]{64}$` $pebble)) (eq $fern $pebble) -}}
   {{- fail "access requires distinct, 64-character lowercase hex application audiences" -}}
@@ -89,6 +108,12 @@ limits:
   value: "true"
 - name: STUDIO_ACCESS_ISSUER
   value: {{ $issuer | quote }}
+{{- if eq $access.mode "synthetic-iteration" }}
+- name: STUDIO_ACCESS_ISSUER_MODE
+  value: "synthetic-iteration"
+- name: STUDIO_ACCESS_ISSUER_CA_FILE
+  value: /run/studio-access-issuer-ca/ca.crt
+{{- end }}
 - name: STUDIO_ACCESS_FERN_AUDIENCE
   value: {{ $fern | quote }}
 - name: STUDIO_ACCESS_PEBBLE_AUDIENCE

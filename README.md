@@ -46,7 +46,7 @@ of additional approval gates.
 
 See the [chart decision journal](adr/README.md) for accepted decisions.
 
-For Studio's isolated Dev/UAT consumer, the [platform iteration contract](https://github.com/jhbutler-net/BareMetalK8s/blob/development/ArgoCD/adr/0006-trust-isolated-iteration-and-share-candidate-cleanup.md) permits exact working Git chart revisions and retains consumer-owned namespace, credentials and reconciliation authority. The synthetic-access [chart candidate #10](https://github.com/Joel-Butler/k8s-charts/pull/10) remains a working source; the [Studio acceptance handoff](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/candidate-iteration-acceptance.md) records the actual selected revision and outcomes. Routine Dev/UAT iteration does not publish chart packages or require a chart release PR for an unchanged candidate.
+For Studio's isolated Dev/UAT consumer, the [platform iteration contract](https://github.com/jhbutler-net/BareMetalK8s/blob/development/ArgoCD/adr/0006-trust-isolated-iteration-and-share-candidate-cleanup.md) permits exact working Git chart revisions and retains consumer-owned namespace, credentials and reconciliation authority. The synthetic-access [chart candidate #10](https://github.com/Joel-Butler/k8s-charts/pull/10) contains the source and reviewed release preparation; the [Studio acceptance handoff](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/candidate-iteration-acceptance.md) records the actual selected revision and outcomes. Routine Dev/UAT iteration does not publish chart packages or require a chart release PR for an unchanged candidate.
 
 ## Offline chart render tests
 

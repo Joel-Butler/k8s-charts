@@ -69,7 +69,7 @@ spec:
               containerPort: 4173
           env:
             {{- include "studio-booking.hostEnv" . | nindent 12 }}
-            {{- include "studio-booking.accessEnv" .Values.access | nindent 12 }}
+            {{- include "studio-booking.accessEnv" . | nindent 12 }}
             - name: STUDIO_UI_BIND
               value: 0.0.0.0:4173
             - name: STUDIO_UI_TLS_HOST
@@ -114,7 +114,20 @@ spec:
             - name: ui-ca
               mountPath: /run/studio-ui-ca
               readOnly: true
+            {{- if eq .Values.access.mode "synthetic-iteration" }}
+            - name: studio-access-issuer-ca
+              mountPath: /run/studio-access-issuer-ca
+              readOnly: true
+            {{- end }}
       volumes:
+        {{- if eq .Values.access.mode "synthetic-iteration" }}
+        - name: studio-access-issuer-ca
+          configMap:
+            name: {{ .Values.access.issuerCaConfigMapName | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
         - name: ui-tls
           secret:
             secretName: {{ include "studio-booking.dnsName" (dict "field" "ui.tls.secretName" "value" .Values.ui.tls.secretName) | quote }}
