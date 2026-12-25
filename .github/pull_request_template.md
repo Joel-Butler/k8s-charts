@@ -22,3 +22,7 @@ the commands, results and any checks not run. For chart changes, verify
 source render and lint, the versioned archive, and the index as applicable.
 Distinguish offline verification from publication and live deployment; neither
 is implied by review of this PR.
+
+## Owner review and merge
+
+Record the exact final PR revision, applicable checks and supplementary findings. The designated owner independently validates and approves that revision and personally applies the merge into `master`. Changes require renewed owner review. Agents leave the PR open for the owner to merge.
