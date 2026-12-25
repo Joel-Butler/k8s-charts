@@ -6,6 +6,10 @@ each consuming environment owns its runtime configuration and rollout.
 
 Follow [ADR 0001](adr/0001-test-candidate-charts-before-publication.md) and the [working-branch validation guide](README.md#working-branch-testing-and-proportionate-validation) for candidate development. At pickup, identify applicable tests and expected cross-repository gates. Flag repeated approvals, unrelated tests or re-proving unchanged chart behaviour; validate the consolidated candidate before publication.
 
+## Authority and review
+
+The designated owner personally reviews the final PR revision and applies every merge to `master`, the chart repository's owner-controlled release baseline. Agents work on topic branches and must never merge or commit directly to `master`, enable auto-merge or a merge queue, or bypass protections. Discuss material unresolved design choices first, implement and test within the agreed scope with minimal owner involvement, then raise authorised PRs together for consolidated owner review. This follows the applicable [project template conventions](https://github.com/jhbutler-net/project-template/tree/dc6dc118766f82ec163aa4e4983918914ef0827c).
+
 ## Architecture checkpoint at pickup
 
 Before delegating or implementing work that makes a significant architectural
