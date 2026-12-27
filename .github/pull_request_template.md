@@ -15,6 +15,8 @@ promotion.
 
 ## Verification
 
+Link the owner-approved core-path validation/deployment plan, Reviewer reductions and any material changes.
+
 Identify the affected contract, agreed candidate test scope if relevant, and
 any applicable earlier evidence reused with its unchanged inputs. Flag material
 changes to the plan or disproportionate cross-repository approval steps. List
