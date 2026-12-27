@@ -66,9 +66,9 @@ The consuming platform generates stable independent 32-byte lowercase hex
 values in two existing effort-scoped Secrets, `studio-iteration-auth-environment`
 and `studio-iteration-auth-activation`, each with the key `token`.
 Set `api.authentication.mode: password` and the corresponding
-`environmentSecretName` and `activationSecretName`. The chart requires
-synthetic Access and API creation suspension and delivers the references only
-to the API. Fixture remains explicit by default. Password mode preserves
+`environmentSecretName` and `activationSecretName`. The chart enforces the registered namespace naming pattern, synthetic Access,
+API creation suspension and exact Secret names. The platform verifies actual
+registration. The chart delivers the references only to the API. Fixture remains explicit by default. Password mode preserves
 anonymous synthetic customer booking and the private Access gate.
 No raw credentials are included in Helm values.
 
