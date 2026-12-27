@@ -22,6 +22,8 @@ access:
 
 api:
   enabled: true
+  # Only registered synthetic efforts with externally owned API replicas.
+  creationSuspended: false
   image:
     repository: ""
     tag: ""
