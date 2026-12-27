@@ -37,7 +37,7 @@ metadata:
   {{- end }}
 spec:
   replicas: {{ ternary 0 1 (or .Values.suspend .Values.api.creationSuspended) }}
-  # Scope signing keys and fictional sessions are process-local.
+  # Scope signing keys and fictional sessions are process-local; password sessions use the database.
   strategy:
     type: Recreate
   selector:
@@ -75,6 +75,20 @@ spec:
             {{- include "studio-booking.accessEnv" . | nindent 12 }}
             - name: STUDIO_PROTOTYPE_MODE
               value: "true"
+            - name: STUDIO_STAFF_AUTH_MODE
+              value: {{ .Values.api.authentication.mode | quote }}
+            {{- if eq .Values.api.authentication.mode "password" }}
+            - name: STUDIO_AUTH_ENVIRONMENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.api.authentication.environmentSecretName | quote }}
+                  key: token
+            - name: STUDIO_AUTH_ACTIVATION_SEED
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.api.authentication.activationSecretName | quote }}
+                  key: token
+            {{- end }}
             - name: STUDIO_API_BIND
               value: 0.0.0.0:8080
             - name: STUDIO_API_HOST

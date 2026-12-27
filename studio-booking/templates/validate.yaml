@@ -7,3 +7,27 @@
 {{- if and .Values.api.creationSuspended (ne .Values.access.mode "synthetic-iteration") -}}
   {{- fail "api.creationSuspended requires synthetic-iteration access" -}}
 {{- end -}}
+{{- $auth := .Values.api.authentication -}}
+{{- if not (kindIs "map" $auth) -}}
+  {{- fail "api.authentication must be a mapping" -}}
+{{- end -}}
+{{- if ne (len $auth) 3 -}}
+  {{- fail "api.authentication accepts only mode and the two approved Secret references" -}}
+{{- end -}}
+{{- if not (and (kindIs "string" $auth.mode) (kindIs "string" $auth.environmentSecretName) (kindIs "string" $auth.activationSecretName)) -}}
+  {{- fail "api.authentication fields must be strings" -}}
+{{- end -}}
+{{- if eq $auth.mode "password" -}}
+  {{- if not (and (eq .Values.access.mode "synthetic-iteration") .Values.api.creationSuspended (regexMatch `^iteration-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` .Release.Namespace)) -}}
+    {{- fail "password mode requires a registered synthetic checkpoint effort" -}}
+  {{- end -}}
+  {{- if not (and (eq $auth.environmentSecretName "studio-iteration-auth-environment") (eq $auth.activationSecretName "studio-iteration-auth-activation")) -}}
+    {{- fail "password mode requires the two approved independent effort Secret references" -}}
+  {{- end -}}
+{{- else if eq $auth.mode "fixture" -}}
+  {{- if or $auth.environmentSecretName $auth.activationSecretName -}}
+    {{- fail "fixture mode cannot reference password authentication Secrets" -}}
+  {{- end -}}
+{{- else -}}
+  {{- fail "api.authentication.mode must be fixture or password" -}}
+{{- end -}}
