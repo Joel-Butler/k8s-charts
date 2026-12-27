@@ -39,9 +39,8 @@ Record in the issue or task handoff, not a new report:
 - If deployment is applicable, the smallest existing authorised delivery
   path, exact intended target, essential health/functional readback and safe
   rollback/cleanup. Otherwise say not applicable.
-- Rough elapsed time, owner interventions, builds/reconciliations and a
-  stopping point; list genuinely optional variants or edge cases as deferred,
-  not prerequisites.
+- Rough elapsed time, owner interventions, builds/reconciliations and the
+  [explicit stopping condition](#representative-validation-stopping-condition).
 
 Do not broaden a first acceptance to every possible usage, speculative
 edge case, recovery variant or historical fixture merely because it can be
@@ -63,6 +62,10 @@ scope is not merge, publication or operational authority. Existing exact
 revision and deployment approvals still apply.
 
 For chart changes, prefer a single affected chart and representative synthetic values, with the existing lint/render and source/archive/index checks where applicable. Test the actual consuming environment only when the changed contract requires it; do not package or deploy speculative consumer combinations. The chart owner approves publication and the consuming owner separately approves any rollout.
+
+## Representative validation stopping condition
+
+**Stopping condition.** Stop validation when the agreed representative outcomes pass on the consolidated candidate with valid reused evidence, or hand back at a concrete blocker. Reuse evidence only when relevant inputs and target assumptions are unchanged; after a correction, rerun only affected checks and applicable mandatory gates. Do not add cases, rebuilds, environments or repeat proven operations unless a specific unresolved material risk could change the merge or deployment decision. Seek owner direction before materially widening the agreed plan. Defer optional lifecycle variants, edge cases and repeated fault injection to the appropriate upstream backlog. Never quietly waive required acceptance, security, isolation, data integrity, safe recovery or release checks; resolve gaps or obtain an explicit permitted owner decision. If a test leaves an unresolved resource or operation, preserve a safe state and track attributable cleanup/recovery separately rather than extending validation. Preserve required cleanup and release blockers. A status update alone is not a stopping point.
 
 ## Working-branch testing and proportionate validation
 
