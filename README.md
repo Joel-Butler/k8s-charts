@@ -18,6 +18,52 @@ release artifacts are built, agree the design with the owner first and link the
 record in the PR. Routine work within an approved pattern does not need a new
 architecture record.
 
+## Approve a lightweight core-path validation plan
+
+Before investing in new test suites or costly acceptance runs, propose a
+brief plan at pickup. **The owner approves or reduces that plan before
+substantial new test construction or costly runs, PR raise or deployment.** For meaningful implementation or live integration, ask
+the Reviewer to challenge the proposed scope before presenting it to the
+owner; use the same Reviewer for the consolidated result when practical.
+For routine documentation/configuration work, a one-line plan and a brief
+review suffice. An explicit owner-approved plan may cover both stages;
+do not seek a second approval for the same unchanged scope.
+
+Record in the issue or task handoff, not a new report:
+
+- The core purpose and smallest successful user/operator path that proves it.
+- The few necessary checks, including mandatory contract/security checks and
+  a meaningful failure/containment check where risk requires it; identify
+  which existing evidence can be reused, which checks are local/CI/live,
+  and why each new check is necessary.
+- If deployment is applicable, the smallest existing authorised delivery
+  path, exact intended target, essential health/functional readback and safe
+  rollback/cleanup. Otherwise say not applicable.
+- Rough elapsed time, owner interventions, builds/reconciliations and a
+  stopping point; list genuinely optional variants or edge cases as deferred,
+  not prerequisites.
+
+Do not broaden a first acceptance to every possible usage, speculative
+edge case, recovery variant or historical fixture merely because it can be
+tested. Use existing targeted tests; exercise a representative real path
+once, and reuse unchanged evidence. Keep optional work out of the critical
+path. Never omit a required acceptance criterion, mandatory CI/release gate,
+or a safety, access, data-integrity or rollback check essential to the change;
+if a requirement itself is excessive, present the trade-off for an explicit
+scope change through the applicable owner/decision process. Do not quietly
+waive it or label a missing check passed.
+
+Revisit with the owner if a new or materially larger suite, repeated recovery,
+additional deployment step, cost or risk exceeds the agreed boundary. Stop
+at the concrete blocker rather than building an elaborate workaround.
+Routine targeted fixes and reruns within the approved plan need no new plan
+approval. Before raising a PR or deploying, link the owner-approved plan and
+record actual relevant evidence and any changes; approval of validation
+scope is not merge, publication or operational authority. Existing exact
+revision and deployment approvals still apply.
+
+For chart changes, prefer a single affected chart and representative synthetic values, with the existing lint/render and source/archive/index checks where applicable. Test the actual consuming environment only when the changed contract requires it; do not package or deploy speculative consumer combinations. The chart owner approves publication and the consuming owner separately approves any rollout.
+
 ## Working-branch testing and proportionate validation
 
 Apply [ADR 0001](adr/0001-test-candidate-charts-before-publication.md). Agree
