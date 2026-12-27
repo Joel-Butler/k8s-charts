@@ -40,3 +40,5 @@ the PR. Workflow permissions, passing tests, a draft PR and approval of a
 chart package are not authority to publish independently or deploy to a
 consuming cluster. Follow the chart repository's versioning and release
 process and the consuming owner's separate rollout authority.
+
+For explicitly requested post-merge closeout, use [charts-closeout](.agents/skills/charts-closeout/SKILL.md). Require a bounded read-only Librarian documentation audit before cleanup and final handoff.
