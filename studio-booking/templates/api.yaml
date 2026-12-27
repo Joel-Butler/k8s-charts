@@ -36,7 +36,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-110"
   {{- end }}
 spec:
-  replicas: {{ ternary 0 1 .Values.suspend }}
+  replicas: {{ ternary 0 1 (or .Values.suspend .Values.api.creationSuspended) }}
   # Scope signing keys and fictional sessions are process-local.
   strategy:
     type: Recreate

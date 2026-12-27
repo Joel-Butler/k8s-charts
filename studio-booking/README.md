@@ -1,6 +1,6 @@
 # Studio Booking preview chart
 
-Chart version 0.3.0 packages the independently built Studio Booking Rust API
+Chart version 0.4.0 packages the independently built Studio Booking Rust API
 and Rust static frontend as separate Deployments, ClusterIP Services and unprivileged
 ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/abb922b54efef8b2363a24cf0301d4fda6e352e8/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
 application repository owns the executable images and the preview migration and
@@ -44,6 +44,7 @@ automount, as do the Pods themselves.
 | `api.database.caSecretName` | Existing CNPG CA Secret containing `ca.crt`. |
 | `imagePullSecrets` | Optional list of names of existing registry pull Secrets, e.g. `[{name: registry-reader}]`. |
 | `suspend` | Boolean, default false. True keeps the enabled workload resources and sets both Deployments to zero replicas for Git-managed maintenance. |
+| `api.creationSuspended` | Boolean, default false. For registered synthetic efforts with dispatcher-owned API replica count, create the API Deployment at zero replicas. UI replicas remain independent. |
 | `api.enabled`, `ui.enabled` | Enable each component separately for deployment and rendering. Both default to true. Coordinate staged changes through the reviewed environment controller. |
 | `api.resources`, `ui.resources` | CPU and memory requests and limits. The defaults are initial prototype sizing and must be reconciled against actual capacity and observed runtime. |
 
@@ -54,6 +55,8 @@ files use mode `0440` and their owning Pod's `fsGroup` provides runtime read
 access. The runtime uses a non-root UID matching each image, a read-only root
 filesystem, the default seccomp profile and no Linux capabilities. Each container
 receives only the credentials needed for its own role. Both origins use certificate-verified HTTPS; the API always uses verified database TLS. The frontend receives no database or API upstream configuration.
+
+Version 0.4.0 adds API-only creation suspension for the protected hosted checkpoint contract in [Studio ADR 0032](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0032-use-agent-callable-hosted-development-checkpoints.md). The opted-in effort Application owns every other workload field; the platform dispatcher owns the existing API replica count and activates it after schema and data verification. The global `suspend` value still renders both Deployments at zero.
 
 When active, the API and UI each have exactly one replica. The API uses the
 Recreate strategy because its scope keys and fictional sessions are

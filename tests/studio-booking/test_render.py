@@ -189,6 +189,17 @@ def check(render):
         assert env["STUDIO_ACCESS_ISSUER_CA_FILE"] == "/run/studio-access-issuer-ca/ca.crt"
         assert {"name": "studio-access-issuer-ca", "mountPath": "/run/studio-access-issuer-ca", "readOnly": True} in container["volumeMounts"]
         assert {"name": "studio-access-issuer-ca", "configMap": {"name": "studio-iteration-access-ca", "items": [{"key": "ca.crt", "path": "ca.crt"}]}} in pod["volumes"]
+    synthetic = private.manifests(*overrides)
+    creation_suspended = deepcopy(synthetic)
+    for doc in creation_suspended:
+        if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "studio-booking-api":
+            doc["spec"]["replicas"] = 0
+    assert private.manifests(*overrides, "api.creationSuspended=true") == creation_suspended
+    assert private.manifests(*overrides, "api.creationSuspended=false") == synthetic
+    assert private.manifests(*overrides, "api.creationSuspended=true", "suspend=true") == private.manifests(*overrides, "suspend=true")
+    for invalid in ("maybe", "1", "null"):
+        private.reject(*overrides, f"api.creationSuspended={invalid}", expected="api.creationSuspended must be a boolean")
+    render.reject("api.creationSuspended=true", expected="requires synthetic-iteration access")
     render.reject(*overrides, expected="requires a registered iteration namespace")
     private.reject(*overrides, "access.issuer=https://other.cloudflareaccess.com", expected="registered namespace HTTPS Service")
     private.reject(*overrides, "access.issuerCaConfigMapName=other-ca", expected="requires the effort issuer CA ConfigMap")

@@ -1,3 +1,9 @@
 {{- if not (kindIs "bool" .Values.suspend) -}}
   {{- fail "suspend must be a boolean" -}}
 {{- end -}}
+{{- if not (kindIs "bool" .Values.api.creationSuspended) -}}
+  {{- fail "api.creationSuspended must be a boolean" -}}
+{{- end -}}
+{{- if and .Values.api.creationSuspended (ne .Values.access.mode "synthetic-iteration") -}}
+  {{- fail "api.creationSuspended requires synthetic-iteration access" -}}
+{{- end -}}
