@@ -24,6 +24,11 @@ api:
   enabled: true
   # Only registered synthetic efforts with externally owned API replicas.
   creationSuspended: false
+  # Password mode is reserved for checkpoint-enrolled synthetic efforts.
+  authentication:
+    mode: fixture
+    environmentSecretName: ""
+    activationSecretName: ""
   image:
     repository: ""
     tag: ""

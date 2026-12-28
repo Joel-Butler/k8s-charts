@@ -82,6 +82,8 @@ def verify_resources(documents):
             )
             assert deployment["strategy"] == {"type": "Recreate"}
             assert env["STUDIO_PROTOTYPE_MODE"]["value"] == "true"
+            assert env["STUDIO_STAFF_AUTH_MODE"]["value"] == "fixture"
+            assert not any(name.startswith("STUDIO_AUTH_") for name in env)
             assert env["STUDIO_DB_NAME"]["value"] == "studio_preview"
             for key, name in (("username", "STUDIO_DB_USER"),
                               ("password", "STUDIO_DB_APP_PASSWORD")):
@@ -99,6 +101,8 @@ def verify_resources(documents):
             assert "STUDIO_PREVIEW_CONTAINER" not in env
             assert not any(name.startswith("STUDIO_API_") for name in env)
             assert not any(name.startswith("STUDIO_DB_") for name in env)
+            assert "STUDIO_STAFF_AUTH_MODE" not in env
+            assert not any(name.startswith("STUDIO_AUTH_") for name in env)
             assert not any("valueFrom" in entry for entry in env.values())
 
 
@@ -205,3 +209,38 @@ def check(render):
     private.reject(*overrides, "access.issuerCaConfigMapName=other-ca", expected="requires the effort issuer CA ConfigMap")
     render.reject("access.issuerCaConfigMapName=studio-iteration-access-ca", expected="requires the public system trust bundle")
     render.reject("access.mode=unexpected", expected="must be cloudflare or synthetic-iteration")
+
+
+    # Password mode changes only the API authentication environment and
+    # requires the exact isolated checkpoint contract.
+    auth = (
+        "api.authentication.mode=password",
+        "api.authentication.environmentSecretName=studio-iteration-auth-environment",
+        "api.authentication.activationSecretName=studio-iteration-auth-activation",
+    )
+    password = deepcopy(creation_suspended)
+    for doc in password:
+        if doc["kind"] != "Deployment" or doc["metadata"]["name"] != "studio-booking-api":
+            continue
+        env = doc["spec"]["template"]["spec"]["containers"][0]["env"]
+        mode_index = next(index for index, entry in enumerate(env) if entry["name"] == "STUDIO_STAFF_AUTH_MODE")
+        env[mode_index:mode_index + 1] = [
+            {"name": "STUDIO_STAFF_AUTH_MODE", "value": "password"},
+            {"name": "STUDIO_AUTH_ENVIRONMENT_ID", "valueFrom": {"secretKeyRef": {
+                "name": "studio-iteration-auth-environment", "key": "token"}}},
+            {"name": "STUDIO_AUTH_ACTIVATION_SEED", "valueFrom": {"secretKeyRef": {
+                "name": "studio-iteration-auth-activation", "key": "token"}}},
+        ]
+    assert private.manifests(*overrides, "api.creationSuspended=true", *auth) == password
+    private.reject(*overrides, *auth, expected="requires a registered synthetic checkpoint effort")
+    render.reject(*auth, expected="requires a registered synthetic checkpoint effort")
+    for field in ("environmentSecretName", "activationSecretName"):
+        private.reject(*overrides, "api.creationSuspended=true", *auth,
+                       f"api.authentication.{field}=other-secret",
+                       expected="requires the two approved independent effort Secret references")
+        render.reject(f"api.authentication.{field}=unexpected",
+                      expected="fixture mode cannot reference password authentication Secrets")
+    render.reject("api.authentication.mode=unknown", expected="must be fixture or password")
+    private.reject(*overrides, "api.creationSuspended=true", *auth,
+                   "api.authentication.rawSeed=synthetic-placeholder",
+                   expected="accepts only mode and the two approved Secret references")
