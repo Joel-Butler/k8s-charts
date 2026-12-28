@@ -18,11 +18,15 @@
   {{- fail "api.authentication fields must be strings" -}}
 {{- end -}}
 {{- if eq $auth.mode "password" -}}
-  {{- if not (and (eq .Values.access.mode "synthetic-iteration") .Values.api.creationSuspended (regexMatch `^iteration-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` .Release.Namespace)) -}}
-    {{- fail "password mode requires a registered synthetic checkpoint effort" -}}
+  {{- $synthetic := and (eq .Values.access.mode "synthetic-iteration") .Values.api.creationSuspended (regexMatch `^iteration-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` .Release.Namespace) -}}
+  {{- $preview := and (eq .Values.access.mode "cloudflare") (not .Values.api.creationSuspended) (eq .Release.Namespace "studio-booking-preview") -}}
+  {{- if not (or $synthetic $preview) -}}
+    {{- fail "password mode requires a registered synthetic checkpoint effort or the private preview namespace" -}}
   {{- end -}}
-  {{- if not (and (eq $auth.environmentSecretName "studio-iteration-auth-environment") (eq $auth.activationSecretName "studio-iteration-auth-activation")) -}}
-    {{- fail "password mode requires the two approved independent effort Secret references" -}}
+  {{- $environment := ternary "studio-preview-auth-environment" "studio-iteration-auth-environment" $preview -}}
+  {{- $activation := ternary "studio-preview-auth-activation" "studio-iteration-auth-activation" $preview -}}
+  {{- if not (and (eq $auth.environmentSecretName $environment) (eq $auth.activationSecretName $activation)) -}}
+    {{- fail "password mode requires the two approved independent Secret references for its environment" -}}
   {{- end -}}
 {{- else if eq $auth.mode "fixture" -}}
   {{- if or $auth.environmentSecretName $auth.activationSecretName -}}

@@ -1,6 +1,6 @@
 # Studio Booking preview chart
 
-Chart version 0.5.0 packages the independently built Studio Booking Rust API
+Chart version 0.6.0 packages the independently built Studio Booking Rust API
 and Rust static frontend as separate Deployments, ClusterIP Services and unprivileged
 ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/abb922b54efef8b2363a24cf0301d4fda6e352e8/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
 application repository owns the executable images and the preview migration and
@@ -45,7 +45,7 @@ automount, as do the Pods themselves.
 | `imagePullSecrets` | Optional list of names of existing registry pull Secrets, e.g. `[{name: registry-reader}]`. |
 | `suspend` | Boolean, default false. True keeps the enabled workload resources and sets both Deployments to zero replicas for Git-managed maintenance. |
 | `api.creationSuspended` | Boolean, default false. For registered synthetic efforts with dispatcher-owned API replica count, create the API Deployment at zero replicas. UI replicas remain independent. |
-| `api.authentication` | API staff authentication. Default `mode: fixture` has no auth Secret references. Password mode requires the registered synthetic checkpoint effort and its two exact independent Secret names. |
+| `api.authentication` | API staff authentication. Default `mode: fixture` has no auth Secret references. Password mode requires either the registered synthetic checkpoint effort or the private preview namespace and the corresponding two exact independent Secret names. |
 | `api.enabled`, `ui.enabled` | Enable each component separately for deployment and rendering. Both default to true. Coordinate staged changes through the reviewed environment controller. |
 | `api.resources`, `ui.resources` | CPU and memory requests and limits. The defaults are initial prototype sizing and must be reconciled against actual capacity and observed runtime. |
 
@@ -71,6 +71,17 @@ API creation suspension and exact Secret names. The platform verifies actual
 registration. The chart delivers the references only to the API. Fixture remains explicit by default. Password mode preserves
 anonymous synthetic customer booking and the private Access gate.
 No raw credentials are included in Helm values.
+
+Version 0.6.0 additionally permits explicit password mode in the private
+`studio-booking-preview` namespace with Cloudflare Access and
+`api.creationSuspended: false` ([Studio #112](https://github.com/jhbutler-net/studio-booking-poc/issues/112),
+[platform #549](https://github.com/jhbutler-net/BareMetalK8s/issues/549)).
+Use `studio-preview-auth-environment` and `studio-preview-auth-activation`
+as the two Secret names, each with key `token`. The consuming platform
+provisions and owns these Secrets. The chart delivers the references to the
+API only. The default remains fixture mode, and API and UI enablement remain
+independent. The preview and synthetic Secret references cannot be interchanged.
+The platform owns Access policies and private routes.
 
 When active, the API and UI each have exactly one replica. The API uses the
 Recreate strategy because its scope keys and fictional sessions are

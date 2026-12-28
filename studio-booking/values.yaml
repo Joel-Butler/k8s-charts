@@ -24,7 +24,7 @@ api:
   enabled: true
   # Only registered synthetic efforts with externally owned API replicas.
   creationSuspended: false
-  # Password mode is reserved for checkpoint-enrolled synthetic efforts.
+  # Password mode requires an approved checkpoint effort or the private preview.
   authentication:
     mode: fixture
     environmentSecretName: ""
