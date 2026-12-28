@@ -232,15 +232,53 @@ def check(render):
                 "name": "studio-iteration-auth-activation", "key": "token"}}},
         ]
     assert private.manifests(*overrides, "api.creationSuspended=true", *auth) == password
-    private.reject(*overrides, *auth, expected="requires a registered synthetic checkpoint effort")
-    render.reject(*auth, expected="requires a registered synthetic checkpoint effort")
+    private.reject(*overrides, *auth, expected="requires a registered synthetic checkpoint effort or the private preview namespace")
+    render.reject(*auth, expected="requires the two approved independent Secret references")
     for field in ("environmentSecretName", "activationSecretName"):
         private.reject(*overrides, "api.creationSuspended=true", *auth,
                        f"api.authentication.{field}=other-secret",
-                       expected="requires the two approved independent effort Secret references")
+                       expected="requires the two approved independent Secret references for its environment")
         render.reject(f"api.authentication.{field}=unexpected",
                       expected="fixture mode cannot reference password authentication Secrets")
     render.reject("api.authentication.mode=unknown", expected="must be fixture or password")
     private.reject(*overrides, "api.creationSuspended=true", *auth,
                    "api.authentication.rawSeed=synthetic-placeholder",
                    expected="accepts only mode and the two approved Secret references")
+
+    # Preview password mode retains Cloudflare Access and changes only API env.
+    preview_auth = (
+        "api.authentication.mode=password",
+        "api.authentication.environmentSecretName=studio-preview-auth-environment",
+        "api.authentication.activationSecretName=studio-preview-auth-activation",
+    )
+    preview = deepcopy(running)
+    for doc in preview:
+        if doc["kind"] != "Deployment" or doc["metadata"]["name"] != "studio-booking-api":
+            continue
+        env = doc["spec"]["template"]["spec"]["containers"][0]["env"]
+        mode_index = next(index for index, entry in enumerate(env) if entry["name"] == "STUDIO_STAFF_AUTH_MODE")
+        env[mode_index:mode_index + 1] = [
+            {"name": "STUDIO_STAFF_AUTH_MODE", "value": "password"},
+            {"name": "STUDIO_AUTH_ENVIRONMENT_ID", "valueFrom": {"secretKeyRef": {
+                "name": "studio-preview-auth-environment", "key": "token"}}},
+            {"name": "STUDIO_AUTH_ACTIVATION_SEED", "valueFrom": {"secretKeyRef": {
+                "name": "studio-preview-auth-activation", "key": "token"}}},
+        ]
+    assert render.manifests(*preview_auth) == preview
+    for disabled, enabled in (("api", "ui"), ("ui", "api")):
+        expected = [doc for doc in preview if doc["metadata"]["name"] == f"studio-booking-{enabled}"]
+        assert render.manifests(*preview_auth, f"{disabled}.enabled=false") == expected
+    for field in ("environmentSecretName", "activationSecretName"):
+        render.reject(*preview_auth, f"api.authentication.{field}=other-secret",
+                      expected="requires the two approved independent Secret references")
+    render.reject(*preview_auth, "api.authentication.rawSeed=synthetic-placeholder",
+                  expected="accepts only mode and the two approved Secret references")
+    render.reject(*preview_auth, "access.issuer=https://other.example.invalid",
+                  expected="HTTPS Cloudflare Access team origin")
+    replace(render, namespace="studio-booking-preview-other").reject(
+        *preview_auth, expected="requires a registered synthetic checkpoint effort or the private preview namespace")
+    render.reject(*auth, expected="requires the two approved independent Secret references")
+    private.reject(*overrides, "api.creationSuspended=true", *preview_auth,
+                   expected="requires the two approved independent Secret references")
+    render.reject(*preview_auth, "api.creationSuspended=true",
+                  expected="requires synthetic-iteration access")
