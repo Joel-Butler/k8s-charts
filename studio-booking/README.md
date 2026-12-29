@@ -1,6 +1,6 @@
 # Studio Booking preview chart
 
-Chart version 0.6.0 packages the independently built Studio Booking Rust API
+Chart version 0.7.0 packages the independently built Studio Booking Rust API
 and Rust static frontend as separate Deployments, ClusterIP Services and unprivileged
 ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/abb922b54efef8b2363a24cf0301d4fda6e352e8/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
 application repository owns the executable images and the preview migration and
@@ -34,11 +34,12 @@ automount, as do the Pods themselves.
 | Values | Purpose |
 | --- | --- |
 | `hosts.fern`, `hosts.pebble`, `hosts.fernAlias` | Explicit studio hostname mapping. The first two are required and the alias is optional. Any names supplied must be distinct, fully qualified lowercase DNS names. Both workloads receive the same values. |
+| `hosts.fernStaff`, `hosts.pebbleStaff`, `access.fernStaffAudience`, `access.pebbleStaffAudience` | Optional paired secure staff origins and distinct Access audiences. Set all four together to enable split origins. Every supplied hostname and audience must be distinct. Both workloads receive the same mapping. |
 | `api.image` and `ui.image` | `repository`, explicit reviewed `tag`, and `digest` (full `sha256:…`). |
 | `api.tls.host`, `ui.tls.host` | Internal Service DNS names to verify in TLS certificates. Each origin’s probe verifies its own TLS host. The Gateway verifies each Service independently while preserving the original tenant HTTP Host. |
 | `api.tls.secretName`, `ui.tls.secretName` | Existing TLS Secrets, each providing `tls.crt` and `tls.key`, mounted read-only with group read access. |
 | `api.tls.caConfigMapName`, `ui.tls.caConfigMapName` | Existing public CA ConfigMaps containing `ca.crt`. Each workload receives its own probe trust bundle. |
-| `access.issuer`, `access.fernAudience`, `access.pebbleAudience` | Required HTTPS Cloudflare Access team origin (`https://<team>.cloudflareaccess.com`) and distinct 64-character lowercase hex application audiences. Both origin gates receive this single configuration and are enabled unconditionally; the Fern alias, if enabled, uses the Fern audience. |
+| `access.issuer`, `access.fernAudience`, `access.pebbleAudience` | Required HTTPS Cloudflare Access team origin (`https://<team>.cloudflareaccess.com`) and distinct 64-character lowercase hex application audiences. Both origin gates receive this single configuration and are enabled unconditionally; the Fern alias, if enabled, uses the Fern audience. In split-origin mode, the two staff audiences must also be distinct from both public audiences. Configure exact Gateway routes, DNS, Tunnel rules and Access applications in the consuming environment before activating the split. See [Studio ADR 0034](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0034-isolate-tenant-marketing-from-staff-interfaces.md). Legacy values without staff origins retain compatibility mode with platform-controlled content only. |
 | `api.database.host`, `api.database.name` | Verified CNPG RW Service TLS hostname, and fixed preview database `studio_preview`. |
 | `api.database.credentialsSecretName` | Existing runtime basic-auth Secret, with `username` and `password` keys for the API login. |
 | `api.database.caSecretName` | Existing CNPG CA Secret containing `ca.crt`. |

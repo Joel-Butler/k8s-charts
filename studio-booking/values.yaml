@@ -4,6 +4,9 @@ hosts:
   fern: ""
   pebble: ""
   fernAlias: ""
+  # Configure both staff origins and both staff audiences together.
+  fernStaff: ""
+  pebbleStaff: ""
 
 # Names of existing registry pull Secrets, if required.
 imagePullSecrets: []
@@ -19,6 +22,8 @@ access:
   issuer: ""
   fernAudience: ""
   pebbleAudience: ""
+  fernStaffAudience: ""
+  pebbleStaffAudience: ""
 
 api:
   enabled: true
