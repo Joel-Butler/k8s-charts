@@ -45,11 +45,27 @@ helm.sh/chart: {{ printf "%s-%s" .root.Chart.Name .root.Chart.Version | quote }}
 {{- define "studio-booking.hostEnv" -}}
 {{- $fern := include "studio-booking.tenantHostname" (dict "field" "hosts.fern" "value" .Values.hosts.fern) -}}
 {{- $pebble := include "studio-booking.tenantHostname" (dict "field" "hosts.pebble" "value" .Values.hosts.pebble) -}}
-{{- $alias := .Values.hosts.fernAlias -}}
+{{- $alias := .Values.hosts.fernAlias | default "" -}}
+{{- $fernStaff := .Values.hosts.fernStaff | default "" -}}
+{{- $pebbleStaff := .Values.hosts.pebbleStaff | default "" -}}
+{{- if or $fernStaff $pebbleStaff .Values.access.fernStaffAudience .Values.access.pebbleStaffAudience -}}
+  {{- if not (and $fernStaff $pebbleStaff .Values.access.fernStaffAudience .Values.access.pebbleStaffAudience) -}}
+    {{- fail "configure both staff hosts and both staff audiences together" -}}
+  {{- end -}}
+  {{- $fernStaff = include "studio-booking.tenantHostname" (dict "field" "hosts.fernStaff" "value" $fernStaff) -}}
+  {{- $pebbleStaff = include "studio-booking.tenantHostname" (dict "field" "hosts.pebbleStaff" "value" $pebbleStaff) -}}
+{{- end -}}
 {{- if $alias -}}
   {{- $alias = include "studio-booking.tenantHostname" (dict "field" "hosts.fernAlias" "value" $alias) -}}
 {{- end -}}
-{{- if or (eq $fern $pebble) (eq $alias $fern) (eq $alias $pebble) -}}
+{{- $names := list $fern $pebble -}}
+{{- if $alias -}}
+  {{- $names = append $names $alias -}}
+{{- end -}}
+{{- if $fernStaff -}}
+  {{- $names = append (append $names $fernStaff) $pebbleStaff -}}
+{{- end -}}
+{{- if ne (len (uniq $names)) (len $names) -}}
   {{- fail "the configured studio hostnames must be distinct" -}}
 {{- end -}}
 - name: STUDIO_FERN_HOST
@@ -59,6 +75,12 @@ helm.sh/chart: {{ printf "%s-%s" .root.Chart.Name .root.Chart.Version | quote }}
 {{- if $alias }}
 - name: STUDIO_FERN_ALIAS_HOST
   value: {{ $alias | quote }}
+{{- end }}
+{{- if $fernStaff }}
+- name: STUDIO_FERN_STAFF_HOST
+  value: {{ $fernStaff | quote }}
+- name: STUDIO_PEBBLE_STAFF_HOST
+  value: {{ $pebbleStaff | quote }}
 {{- end }}
 - name: STUDIO_LOCAL_DEV
   value: "false"
@@ -101,7 +123,19 @@ limits:
 {{- else -}}
   {{- fail "access.mode must be cloudflare or synthetic-iteration" -}}
 {{- end -}}
-{{- if or (not (regexMatch `^[a-f0-9]{64}$` $fern)) (not (regexMatch `^[a-f0-9]{64}$` $pebble)) (eq $fern $pebble) -}}
+{{- $audiences := list $fern $pebble -}}
+{{- if or $access.fernStaffAudience $access.pebbleStaffAudience -}}
+  {{- if not (and $access.fernStaffAudience $access.pebbleStaffAudience .Values.hosts.fernStaff .Values.hosts.pebbleStaff) -}}
+    {{- fail "configure both staff hosts and both staff audiences together" -}}
+  {{- end -}}
+  {{- $audiences = append (append $audiences $access.fernStaffAudience) $access.pebbleStaffAudience -}}
+{{- end -}}
+{{- range $audiences -}}
+  {{- if not (regexMatch `^[a-f0-9]{64}$` .) -}}
+    {{- fail "access requires distinct, 64-character lowercase hex application audiences" -}}
+  {{- end -}}
+{{- end -}}
+{{- if ne (len (uniq $audiences)) (len $audiences) -}}
   {{- fail "access requires distinct, 64-character lowercase hex application audiences" -}}
 {{- end -}}
 - name: STUDIO_REQUIRE_CLOUDFLARE_ACCESS
@@ -118,4 +152,10 @@ limits:
   value: {{ $fern | quote }}
 - name: STUDIO_ACCESS_PEBBLE_AUDIENCE
   value: {{ $pebble | quote }}
+{{- if $access.fernStaffAudience }}
+- name: STUDIO_ACCESS_FERN_STAFF_AUDIENCE
+  value: {{ $access.fernStaffAudience | quote }}
+- name: STUDIO_ACCESS_PEBBLE_STAFF_AUDIENCE
+  value: {{ $access.pebbleStaffAudience | quote }}
+{{- end }}
 {{- end -}}

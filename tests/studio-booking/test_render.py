@@ -157,6 +157,33 @@ def check(render):
         if doc["kind"] == "Deployment":
             env = doc["spec"]["template"]["spec"]["containers"][0]["env"]
             assert {"name": "STUDIO_FERN_ALIAS_HOST", "value": "fern-form.example.invalid"} in env
+    # Split origins and their four distinct Access audiences form one contract.
+    staff = (
+        "hosts.fernStaff=fern-staff.example.invalid",
+        "hosts.pebbleStaff=pebble-staff.example.invalid",
+        "access.fernStaffAudience=" + "c" * 64,
+        "access.pebbleStaffAudience=" + "d" * 64,
+    )
+    split = render.manifests(*staff)
+    for doc in split:
+        if doc["kind"] != "Deployment":
+            continue
+        env = {entry["name"]: entry.get("value") for entry in
+               doc["spec"]["template"]["spec"]["containers"][0]["env"]}
+        assert env["STUDIO_FERN_STAFF_HOST"] == "fern-staff.example.invalid"
+        assert env["STUDIO_PEBBLE_STAFF_HOST"] == "pebble-staff.example.invalid"
+        assert env["STUDIO_ACCESS_FERN_STAFF_AUDIENCE"] == "c" * 64
+        assert env["STUDIO_ACCESS_PEBBLE_STAFF_AUDIENCE"] == "d" * 64
+    for incomplete in staff:
+        render.reject(incomplete, expected="configure both staff hosts and both staff audiences together")
+    render.reject(*staff, "hosts.fernStaff=*.example.invalid", expected="requires a lowercase DNS name")
+    render.reject(*staff, "hosts.fernStaff=fern.example.invalid", expected="must be distinct")
+    render.reject(*staff, "hosts.fernAlias=pebble-staff.example.invalid", expected="must be distinct")
+    render.reject(*staff, "access.fernStaffAudience=invalid", expected="distinct, 64-character lowercase hex")
+    render.reject(*staff, "access.pebbleStaffAudience=" + "a" * 64,
+                  expected="distinct, 64-character lowercase hex")
+    render.reject(*staff, "access.pebbleStaffAudience=" + "c" * 64,
+                  expected="distinct, 64-character lowercase hex")
     render.reject(fixture=False, expected="set the image repository")
     render.reject("hosts.pebble=fern.example.invalid", expected="must be distinct")
     render.reject("hosts.fern=*.example.invalid", expected="requires a lowercase DNS name")
