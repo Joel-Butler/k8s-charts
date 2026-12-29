@@ -1,5 +1,7 @@
 # Repository guidance
 
+Validate the workstation's global guidance and portable settings using the applicable [template context-delivery conventions](https://github.com/jhbutler-net/project-template/blob/main/.codex/README.md#context-delivery) or your own reviewed equivalent. Keep portable preferences in that baseline; chart-specific architecture, acceptance, publication and operational authority remain here.
+
 Read the relevant chart README and the [contributor overview](README.md) before
 planning or editing a chart. The chart repository publishes reusable packages;
 each consuming environment owns its runtime configuration and rollout.
