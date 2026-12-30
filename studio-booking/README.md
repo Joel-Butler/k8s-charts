@@ -1,6 +1,6 @@
 # Studio Booking preview chart
 
-Chart version 0.7.0 packages the independently built Studio Booking Rust API
+Chart version 0.8.0 packages the independently built Studio Booking Rust API
 and Rust static frontend as separate Deployments, ClusterIP Services and unprivileged
 ServiceAccounts. It is for a private prototype with synthetic data. The owner-approved [ADR 0023](https://github.com/jhbutler-net/studio-booking-poc/blob/abb922b54efef8b2363a24cf0301d4fda6e352e8/docs/adr/0023-choose-a-runtime-for-compiled-frontend-assets.md) defines the independently secured origins and Gateway routing. The
 application repository owns the executable images and the preview migration and
@@ -40,10 +40,11 @@ automount, as do the Pods themselves.
 | `api.tls.secretName`, `ui.tls.secretName` | Existing TLS Secrets, each providing `tls.crt` and `tls.key`, mounted read-only with group read access. |
 | `api.tls.caConfigMapName`, `ui.tls.caConfigMapName` | Existing public CA ConfigMaps containing `ca.crt`. Each workload receives its own probe trust bundle. |
 | `access.issuer`, `access.fernAudience`, `access.pebbleAudience` | Required HTTPS Cloudflare Access team origin (`https://<team>.cloudflareaccess.com`) and distinct 64-character lowercase hex application audiences. Both origin gates receive this single configuration and are enabled unconditionally; the Fern alias, if enabled, uses the Fern audience. In split-origin mode, the two staff audiences must also be distinct from both public audiences. Configure exact Gateway routes, DNS, Tunnel rules and Access applications in the consuming environment before activating the split. See [Studio ADR 0034](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0034-isolate-tenant-marketing-from-staff-interfaces.md). Legacy values without staff origins retain compatibility mode with platform-controlled content only. |
-| `api.database.host`, `api.database.name` | Verified CNPG RW Service TLS hostname, and fixed preview database `studio_preview`. |
+| `api.database.host`, `api.database.name` | Verified CNPG RW Service TLS hostname, and fixed legacy preview database `studio_preview`. Managed API startup resolves the actual business database through control state. |
 | `api.database.credentialsSecretName` | Existing runtime basic-auth Secret, with `username` and `password` keys for the API login. |
 | `api.database.caSecretName` | Existing CNPG CA Secret containing `ca.crt`. |
 | `imagePullSecrets` | Optional list of names of existing registry pull Secrets, e.g. `[{name: registry-reader}]`. |
+| `upgrade.enabled`, `upgrade.releaseId`, `upgrade.apiRestartId` | Opt-in managed private-preview mode, authorized common release identity and operation-bound API restart SHA-256 marker. Defaults leave the existing chart behavior intact. |
 | `suspend` | Boolean, default false. True keeps the enabled workload resources and sets both Deployments to zero replicas for Git-managed maintenance. |
 | `api.creationSuspended` | Boolean, default false. For registered synthetic efforts with dispatcher-owned API replica count, create the API Deployment at zero replicas. UI replicas remain independent. |
 | `api.authentication` | API staff authentication. Default `mode: fixture` has no auth Secret references. Password mode requires either the registered synthetic checkpoint effort or the private preview namespace and the corresponding two exact independent Secret names. |
@@ -104,6 +105,16 @@ the desired verify, migrate and seed Jobs while suspended. The retained Jobs
 remain available as evidence. Confirm any active database Jobs have finished
 before backup, reset or recovery. Resuming selects the reviewed attempt again. Keep reviewer traffic
 disabled until the required recovery, migration and access checks pass.
+
+## Managed development upgrades
+
+[Studio ADR 0039](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0039-own-upgrades-and-recovery-in-studio.md) establishes the application-owned lifecycle. Opt in only after the consuming environment has reviewed and provisioned its control database, Secrets and private validation network rules. Managed mode is limited to the existing Cloudflare Access serving preview namespace and password-mode API. The chart retains the existing API/UI resources and TLS identities.
+
+The API receives a distinct read-only control credential from `studio-preview-upgrade-control-reader` (username/password), uses the fixed control database `studio_control`, and selects the business database by the control record at startup. The existing `STUDIO_DB_NAME=studio_preview` setting remains static. Each component receives only its own validation token from `studio-preview-upgrade-api-validation` or `studio-preview-upgrade-ui-validation` (token key). Neither receives the coordinator's control writer or database worker credentials.
+
+The existing ClusterIP Services expose an additional named HTTPS validation port, 8081 for API and 4174 for UI. They use their established Service DNS names and certificate identities. The consuming platform must restrict those ports to the coordinator's authenticated workload and keep Gateway routes on the existing public ports. The chart does not provision that policy or any Secret values.
+
+The protected deployment adapter supplies the common release identity and changes the operation-bound API Pod template restart annotation when Studio selects a verified recovery database, even if the API image digest is unchanged. The API reads the new control selection when it starts. Routine managed maintenance uses Studio's admission state; the existing suspend mode remains available for the reviewed first transition.
 
 ## Offline validation
 

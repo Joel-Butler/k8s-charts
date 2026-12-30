@@ -57,11 +57,13 @@ additional deployment step, cost or risk exceeds the agreed boundary. Stop
 at the concrete blocker rather than building an elaborate workaround.
 Routine targeted fixes and reruns within the approved plan need no new plan
 approval. Before raising a PR or deploying, link the owner-approved plan and
-record actual relevant evidence and any changes; approval of validation
+link the relevant CI Actions results and identify material local-only checks or gaps; approval of validation
 scope is not merge, publication or operational authority. Existing exact
 revision and deployment approvals still apply.
 
 For chart changes, prefer a single affected chart and representative synthetic values, with the existing lint/render and source/archive/index checks where applicable. Test the actual consuming environment only when the changed contract requires it; do not package or deploy speculative consumer combinations. The chart owner approves publication and the consuming owner separately approves any rollout.
+
+The intended end state is documented in [AGENTS.md](AGENTS.md). Start with local validation and proportionate tracking while the pipeline is built, then move repeatable chart checks to CI. Evidence is CI test output; approval is the owner merge to the protected release branch; the audit trail is issue, Actions and PR approval. Keep the chart archive and index as release inputs, and link CI output instead of committing duplicate reports. The repository owner may set exceptions and exercise owner-only break glass. The consuming environment retains its own approved rollout authority.
 
 ## Representative validation stopping condition
 

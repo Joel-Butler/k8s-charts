@@ -35,3 +35,30 @@
 {{- else -}}
   {{- fail "api.authentication.mode must be fixture or password" -}}
 {{- end -}}
+
+{{- $upgrade := .Values.upgrade -}}
+{{- if not (and (kindIs "map" $upgrade) (eq (len $upgrade) 3)) -}}
+  {{- fail "upgrade accepts only enabled, releaseId and apiRestartId" -}}
+{{- end -}}
+{{- if not (and (kindIs "bool" $upgrade.enabled) (kindIs "string" $upgrade.releaseId) (kindIs "string" $upgrade.apiRestartId)) -}}
+  {{- fail "upgrade fields must have the documented types" -}}
+{{- end -}}
+{{- if $upgrade.enabled -}}
+  {{- if not (and (eq .Release.Namespace "studio-booking-preview") (eq .Values.access.mode "cloudflare") (not .Values.api.creationSuspended)) -}}
+    {{- fail "managed upgrade requires the private serving preview" -}}
+  {{- end -}}
+  {{- if and .Values.api.enabled (ne .Values.api.authentication.mode "password") -}}
+    {{- fail "managed preview API requires password authentication" -}}
+  {{- end -}}
+  {{- if not (regexMatch `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` $upgrade.releaseId) -}}
+    {{- fail "managed upgrade requires a bounded release identity" -}}
+  {{- end -}}
+  {{- if and .Values.api.enabled (not (regexMatch `^[0-9a-f]{64}$` $upgrade.apiRestartId)) -}}
+    {{- fail "managed API requires an operation-bound restart marker" -}}
+  {{- end -}}
+  {{- if and $upgrade.apiRestartId (not (regexMatch `^[0-9a-f]{64}$` $upgrade.apiRestartId)) -}}
+    {{- fail "upgrade.apiRestartId must be a complete lowercase digest" -}}
+  {{- end -}}
+{{- else if or $upgrade.releaseId $upgrade.apiRestartId -}}
+  {{- fail "legacy mode cannot select managed upgrade identities" -}}
+{{- end -}}

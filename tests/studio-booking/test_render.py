@@ -309,3 +309,67 @@ def check(render):
                    expected="requires the two approved independent Secret references")
     render.reject(*preview_auth, "api.creationSuspended=true",
                   expected="requires synthetic-iteration access")
+
+    # Managed upgrade keeps the existing serving endpoints and fixed database
+    # name while adding separate private validation capabilities.
+    marker = "1" * 64
+    managed = ("upgrade.enabled=true", "upgrade.releaseId=reviewed-release",
+               "upgrade.apiRestartId=" + marker)
+    managed_documents = render.manifests(*preview_auth, *managed)
+    index = {(doc["kind"], doc["metadata"]["name"]): doc for doc in managed_documents}
+    assert len(index) == len(managed_documents) == 6
+    for component, public, private_port in (("api", 8080, 8081), ("ui", 4173, 4174)):
+        name = "studio-booking-" + component
+        service = index["Service", name]["spec"]
+        deployment = index["Deployment", name]["spec"]
+        pod = deployment["template"]["spec"]
+        container = pod["containers"][0]
+        env = {entry["name"]: entry for entry in container["env"]}
+        assert service["ports"] == [
+            {"name": "https", "port": public, "targetPort": "https", "protocol": "TCP"},
+            {"name": "validation", "port": private_port, "targetPort": "validation", "protocol": "TCP"},
+        ]
+        assert container["ports"] == [
+            {"name": "https", "containerPort": public},
+            {"name": "validation", "containerPort": private_port},
+        ]
+        assert env["STUDIO_UPGRADE_MODE"]["value"] == "managed"
+        assert env["STUDIO_UPGRADE_RELEASE_ID"]["value"] == "reviewed-release"
+        assert env[f"STUDIO_UPGRADE_{component.upper()}_VALIDATION_BIND"]["value"] == f"0.0.0.0:{private_port}"
+        assert env["STUDIO_UPGRADE_VALIDATION_TOKEN"]["valueFrom"]["secretKeyRef"] == {
+            "name": f"studio-preview-upgrade-{component}-validation", "key": "token",
+        }
+        assert not pod["automountServiceAccountToken"]
+        if component == "api":
+            assert deployment["template"]["metadata"]["annotations"] == {
+                "studio-booking.net/upgrade-restart": marker,
+            }
+            assert env["STUDIO_DB_NAME"]["value"] == "studio_preview"
+            assert env["STUDIO_UPGRADE_CONTROL_DB_NAME"]["value"] == "studio_control"
+            for field, key in (("USER", "username"), ("PASSWORD", "password")):
+                assert env[f"STUDIO_UPGRADE_CONTROL_DB_{field}"]["valueFrom"]["secretKeyRef"] == {
+                    "name": "studio-preview-upgrade-control-reader", "key": key,
+                }
+        else:
+            assert "annotations" not in deployment["template"]["metadata"]
+            assert not any(key.startswith(("STUDIO_DB_", "STUDIO_UPGRADE_CONTROL_DB_")) for key in env)
+        disabled = "ui" if component == "api" else "api"
+        assert render.manifests(*preview_auth, *managed, f"{disabled}.enabled=false") == [
+            doc for doc in managed_documents if doc["metadata"]["name"] == name
+        ]
+
+    new_marker = "2" * 64
+    restarted = deepcopy(managed_documents)
+    for doc in restarted:
+        if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "studio-booking-api":
+            doc["spec"]["template"]["metadata"]["annotations"]["studio-booking.net/upgrade-restart"] = new_marker
+    assert render.manifests(*preview_auth, *managed, "upgrade.apiRestartId=" + new_marker) == restarted
+    assert render.manifests("upgrade.enabled=false") == running
+    render.reject("upgrade.enabled=true", expected="managed preview API requires password authentication")
+    render.reject(*preview_auth, "upgrade.enabled=true", expected="requires a bounded release identity")
+    render.reject(*preview_auth, *managed, "upgrade.releaseId=bad:release", expected="requires a bounded release identity")
+    render.reject(*preview_auth, *managed, "upgrade.apiRestartId=bad", expected="requires an operation-bound restart marker")
+    render.reject("upgrade.releaseId=unexpected", expected="legacy mode cannot select managed upgrade identities")
+    render.reject(*preview_auth, *managed, "upgrade.validationToken=synthetic-placeholder",
+                  expected="upgrade accepts only enabled, releaseId and apiRestartId")
+    private.reject(*overrides, *managed, "api.enabled=false", expected="managed upgrade requires the private serving preview")

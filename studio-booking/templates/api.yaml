@@ -24,6 +24,12 @@ spec:
       port: 8080
       targetPort: https
       protocol: TCP
+    {{- if .Values.upgrade.enabled }}
+    - name: validation
+      port: 8081
+      targetPort: validation
+      protocol: TCP
+    {{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -47,6 +53,10 @@ spec:
     metadata:
       labels:
         {{- include "studio-booking.selector" $component | nindent 8 }}
+      {{- if .Values.upgrade.enabled }}
+      annotations:
+        studio-booking.net/upgrade-restart: {{ .Values.upgrade.apiRestartId | quote }}
+      {{- end }}
     spec:
       serviceAccountName: {{ $name }}
       automountServiceAccountToken: false
@@ -70,9 +80,38 @@ spec:
           ports:
             - name: https
               containerPort: 8080
+            {{- if .Values.upgrade.enabled }}
+            - name: validation
+              containerPort: 8081
+            {{- end }}
           env:
             {{- include "studio-booking.hostEnv" . | nindent 12 }}
             {{- include "studio-booking.accessEnv" . | nindent 12 }}
+            {{- if .Values.upgrade.enabled }}
+            - name: STUDIO_UPGRADE_MODE
+              value: "managed"
+            - name: STUDIO_UPGRADE_RELEASE_ID
+              value: {{ .Values.upgrade.releaseId | quote }}
+            - name: STUDIO_UPGRADE_API_VALIDATION_BIND
+              value: "0.0.0.0:8081"
+            - name: STUDIO_UPGRADE_VALIDATION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: studio-preview-upgrade-api-validation
+                  key: token
+            - name: STUDIO_UPGRADE_CONTROL_DB_NAME
+              value: studio_control
+            - name: STUDIO_UPGRADE_CONTROL_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: studio-preview-upgrade-control-reader
+                  key: username
+            - name: STUDIO_UPGRADE_CONTROL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: studio-preview-upgrade-control-reader
+                  key: password
+            {{- end }}
             - name: STUDIO_PROTOTYPE_MODE
               value: "true"
             - name: STUDIO_STAFF_AUTH_MODE

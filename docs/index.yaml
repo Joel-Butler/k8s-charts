@@ -272,6 +272,16 @@ entries:
     version: 0.8.1
   studio-booking:
   - apiVersion: v2
+    created: "2026-12-30T17:58:37.240375+10:00"
+    description: Separate HTTPS UI and API workloads for the synthetic Studio Booking
+      preview
+    digest: 357f872371dce2a7162ef8488b2a6ed5914e73596e6fd87375e118db5a1bce4e
+    name: studio-booking
+    type: application
+    urls:
+    - studio-booking-0.8.0.tgz
+    version: 0.8.0
+  - apiVersion: v2
     created: "2026-12-29T14:48:45.309542+10:00"
     description: Separate HTTPS UI and API workloads for the synthetic Studio Booking
       preview
@@ -422,4 +432,4 @@ entries:
     urls:
     - wikijs-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-29T14:48:45.308772+10:00"
+generated: "2026-12-30T17:58:37.239849+10:00"
