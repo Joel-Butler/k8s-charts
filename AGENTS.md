@@ -37,8 +37,7 @@ require departing from the approved approach, reopen the checkpoint before
 changing course. A routine fix or chart update within an approved pattern does
 not need a new ADR.
 
-Link the covering decision and record implementation/verification evidence in
-the PR. Workflow permissions, passing tests, a draft PR and approval of a
+Link the covering decision and the relevant CI Actions results in the PR. The desired development end state is CI test output as evidence, owner merge to the protected chart release branch as approval, and issue/Actions/PR approval as the audit trail. Local validation and proportionate temporary tracking may support the transition to CI. Avoid repository test reports and routine additional approval gates. The owner sets repository-specific rules and may override the process in a break-glass emergency; record the owner decision in the existing audit trail. Workflow permissions, passing tests, a draft PR and approval of a
 chart package are not authority to publish independently or deploy to a
 consuming cluster. Follow the chart repository's versioning and release
 process and the consuming owner's separate rollout authority.
