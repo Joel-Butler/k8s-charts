@@ -24,6 +24,12 @@ spec:
       port: 4173
       targetPort: https
       protocol: TCP
+    {{- if .Values.upgrade.enabled }}
+    - name: validation
+      port: 4174
+      targetPort: validation
+      protocol: TCP
+    {{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -67,9 +73,26 @@ spec:
           ports:
             - name: https
               containerPort: 4173
+            {{- if .Values.upgrade.enabled }}
+            - name: validation
+              containerPort: 4174
+            {{- end }}
           env:
             {{- include "studio-booking.hostEnv" . | nindent 12 }}
             {{- include "studio-booking.accessEnv" . | nindent 12 }}
+            {{- if .Values.upgrade.enabled }}
+            - name: STUDIO_UPGRADE_MODE
+              value: "managed"
+            - name: STUDIO_UPGRADE_RELEASE_ID
+              value: {{ .Values.upgrade.releaseId | quote }}
+            - name: STUDIO_UPGRADE_UI_VALIDATION_BIND
+              value: "0.0.0.0:4174"
+            - name: STUDIO_UPGRADE_VALIDATION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: studio-preview-upgrade-ui-validation
+                  key: token
+            {{- end }}
             - name: STUDIO_UI_BIND
               value: 0.0.0.0:4173
             - name: STUDIO_UI_TLS_HOST

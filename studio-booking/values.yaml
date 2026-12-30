@@ -14,6 +14,14 @@ imagePullSecrets: []
 # Git-managed quiescence during preview recovery or maintenance.
 suspend: false
 
+# Managed mode is enabled only after the consuming preview's one-time
+# control database, Secret and private network-policy transition is verified.
+# The release selector sets the common release identity and API restart marker.
+upgrade:
+  enabled: false
+  releaseId: ""
+  apiRestartId: ""
+
 # One authority and audience mapping for both independent origin gates.
 access:
   # Serving uses the default; isolated effort registrations may select synthetic-iteration.
