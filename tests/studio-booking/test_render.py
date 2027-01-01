@@ -358,6 +358,36 @@ def check(render):
             doc for doc in managed_documents if doc["metadata"]["name"] == name
         ]
 
+    # Audit binding is opt-in, API-only and uses fixed independent credentials.
+    assert not any(entry["name"].startswith("STUDIO_AUDIT_")
+                   for doc in managed_documents if doc["kind"] == "Deployment"
+                   for entry in doc["spec"]["template"]["spec"]["containers"][0]["env"])
+    expected_audit = deepcopy(managed_documents)
+    for doc in expected_audit:
+        if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "studio-booking-api":
+            env = doc["spec"]["template"]["spec"]["containers"][0]["env"]
+            index = next(i for i, entry in enumerate(env) if entry["name"] == "STUDIO_PROTOTYPE_MODE")
+            env[index:index] = [
+                {"name": "STUDIO_AUDIT_DB_NAME", "value": "studio_control"},
+                {"name": "STUDIO_AUDIT_DB_USER", "valueFrom": {"secretKeyRef": {
+                    "name": "studio-preview-upgrade-audit-client", "key": "username"}}},
+                {"name": "STUDIO_AUDIT_DB_PASSWORD", "valueFrom": {"secretKeyRef": {
+                    "name": "studio-preview-upgrade-audit-client", "key": "password"}}},
+                {"name": "STUDIO_AUDIT_DIRECT_CLIENT_IP", "value": "false"},
+            ]
+    assert render.manifests(*preview_auth, *managed, "upgrade.audit.enabled=true") == expected_audit
+    assert render.manifests(*preview_auth, *managed, "upgrade.audit.enabled=false") == managed_documents
+    assert render.manifests(*preview_auth, *managed, "upgrade.audit.enabled=true", "ui.enabled=false") == [
+        doc for doc in expected_audit if doc["metadata"]["name"] == "studio-booking-api"
+    ]
+    render.reject("upgrade.audit.enabled=true", expected="audit binding requires the managed serving API")
+    render.reject(*preview_auth, *managed, "api.enabled=false", "upgrade.audit.enabled=true",
+                  expected="audit binding requires the managed serving API")
+    render.reject(*preview_auth, *managed, "upgrade.audit.secretName=other-secret",
+                  expected="upgrade.audit accepts only boolean enabled")
+    render.reject(*preview_auth, *managed, "upgrade.audit.enabled=maybe",
+                  expected="upgrade.audit accepts only boolean enabled")
+
     new_marker = "2" * 64
     restarted = deepcopy(managed_documents)
     for doc in restarted:
@@ -371,5 +401,5 @@ def check(render):
     render.reject(*preview_auth, *managed, "upgrade.apiRestartId=bad", expected="requires an operation-bound restart marker")
     render.reject("upgrade.releaseId=unexpected", expected="legacy mode cannot select managed upgrade identities")
     render.reject(*preview_auth, *managed, "upgrade.validationToken=synthetic-placeholder",
-                  expected="upgrade accepts only enabled, releaseId and apiRestartId")
+                  expected="upgrade accepts only enabled, releaseId, apiRestartId and audit")
     private.reject(*overrides, *managed, "api.enabled=false", expected="managed upgrade requires the private serving preview")

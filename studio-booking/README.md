@@ -114,6 +114,8 @@ The API receives a distinct read-only control credential from `studio-preview-up
 
 The existing ClusterIP Services expose an additional named HTTPS validation port, 8081 for API and 4174 for UI. They use their established Service DNS names and certificate identities. The consuming platform must restrict those ports to the coordinator's authenticated workload and keep Gateway routes on the existing public ports. The chart does not provision that policy or any Secret values.
 
+Set `upgrade.audit.enabled=true` only on the managed API values after provisioning the dedicated `studio-preview-upgrade-audit-client` Secret (`username` and `password`) and the independent audit schema in `studio_control`. The chart supplies the four `STUDIO_AUDIT_*` settings to the API alone, with direct client IP capture fixed to false for hosted traffic. Other chart renders retain their existing environment contract. The consuming environment owns credential generation, database privileges and verified ingress under [Studio ADR 0042](https://github.com/jhbutler-net/studio-booking-poc/blob/main/docs/adr/0042-keep-audit-history-outside-business-recovery.md) and [BareMetalK8s #611](https://github.com/jhbutler-net/BareMetalK8s/issues/611).
+
 The protected deployment adapter supplies the common release identity and changes the operation-bound API Pod template restart annotation when Studio selects a verified recovery database, even if the API image digest is unchanged. The API reads the new control selection when it starts. Routine managed maintenance uses Studio's admission state; the existing suspend mode remains available for the reviewed first transition.
 
 ## Offline validation

@@ -37,11 +37,18 @@
 {{- end -}}
 
 {{- $upgrade := .Values.upgrade -}}
-{{- if not (and (kindIs "map" $upgrade) (eq (len $upgrade) 3)) -}}
-  {{- fail "upgrade accepts only enabled, releaseId and apiRestartId" -}}
+{{- if not (and (kindIs "map" $upgrade) (eq (len $upgrade) 4)) -}}
+  {{- fail "upgrade accepts only enabled, releaseId, apiRestartId and audit" -}}
 {{- end -}}
 {{- if not (and (kindIs "bool" $upgrade.enabled) (kindIs "string" $upgrade.releaseId) (kindIs "string" $upgrade.apiRestartId)) -}}
   {{- fail "upgrade fields must have the documented types" -}}
+{{- end -}}
+{{- $audit := $upgrade.audit -}}
+{{- if not (and (kindIs "map" $audit) (eq (len $audit) 1) (hasKey $audit "enabled") (kindIs "bool" $audit.enabled)) -}}
+  {{- fail "upgrade.audit accepts only boolean enabled" -}}
+{{- end -}}
+{{- if and $audit.enabled (not (and $upgrade.enabled .Values.api.enabled)) -}}
+  {{- fail "audit binding requires the managed serving API" -}}
 {{- end -}}
 {{- if $upgrade.enabled -}}
   {{- if not (and (eq .Release.Namespace "studio-booking-preview") (eq .Values.access.mode "cloudflare") (not .Values.api.creationSuspended)) -}}

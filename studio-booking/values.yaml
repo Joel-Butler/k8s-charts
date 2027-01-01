@@ -21,6 +21,9 @@ upgrade:
   enabled: false
   releaseId: ""
   apiRestartId: ""
+  # The managed API may opt into the separately provisioned audit client.
+  audit:
+    enabled: false
 
 # One authority and audience mapping for both independent origin gates.
 access:
